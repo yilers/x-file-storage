@@ -2,7 +2,6 @@ package io.github.yilers.x.file.storage.core;
 
 import cn.hutool.core.io.IoUtil;
 import cn.hutool.core.io.file.FileNameUtil;
-import cn.hutool.core.lang.Dict;
 import io.github.yilers.x.file.storage.core.aspect.FileStorageAspect;
 import io.github.yilers.x.file.storage.core.exception.FileStorageRuntimeException;
 import io.github.yilers.x.file.storage.core.file.FileWrapper;
@@ -119,7 +118,7 @@ public class UploadPretreatment
     /**
      * 附加属性字典
      */
-    private Dict attr;
+    private Map<String, Object> attr;
 
     /**
      * 上传进度监听
@@ -500,8 +499,8 @@ public class UploadPretreatment
     /**
      * 获取附加属性字典
      */
-    public Dict getAttr() {
-        if (attr == null) attr = new Dict();
+    public Map<String, Object> getAttr() {
+        if (attr == null) attr = new LinkedHashMap<>();
         return attr;
     }
 

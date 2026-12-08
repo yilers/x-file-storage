@@ -1,7 +1,6 @@
 package io.github.yilers.x.file.storage.test.service;
 
 import cn.hutool.core.bean.BeanUtil;
-import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -125,7 +124,7 @@ public class FileDetailService extends ServiceImpl<FileDetailMapper, FileDetail>
         info.setThMetadata(jsonToMetadata(detail.getThMetadata()));
         info.setThUserMetadata(jsonToMetadata(detail.getThUserMetadata()));
         // 这里手动获取数据库中的 json 字符串 并转成 附加属性字典，方便使用
-        info.setAttr(jsonToDict(detail.getAttr()));
+        info.setAttr(jsonToAttr(detail.getAttr()));
         // 这里手动获取数据库中的 json 字符串 并转成 哈希信息，方便使用
         info.setHashInfo(jsonToHashInfo(detail.getHashInfo()));
         return info;
@@ -148,11 +147,11 @@ public class FileDetailService extends ServiceImpl<FileDetailMapper, FileDetail>
     }
 
     /**
-     * 将 json 字符串转换成字典对象
+     * 将 json 字符串转换成附加属性
      */
-    public Dict jsonToDict(String json) throws JsonProcessingException {
+    public Map<String, Object> jsonToAttr(String json) throws JsonProcessingException {
         if (StrUtil.isBlank(json)) return null;
-        return objectMapper.readValue(json, Dict.class);
+        return objectMapper.readValue(json, new TypeReference<Map<String, Object>>() {});
     }
 
     /**

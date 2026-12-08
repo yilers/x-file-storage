@@ -1,6 +1,5 @@
 package io.github.yilers.x.file.storage.core.upload;
 
-import cn.hutool.core.lang.Dict;
 import io.github.yilers.x.file.storage.core.*;
 import io.github.yilers.x.file.storage.core.aspect.FileStorageAspect;
 import io.github.yilers.x.file.storage.core.file.FileWrapper;
@@ -306,7 +305,7 @@ public class UploadPretreatment extends io.github.yilers.x.file.storage.core.Upl
      * 附加属性字典
      */
     @Override
-    public UploadPretreatment setAttr(Dict attr) {
+    public UploadPretreatment setAttr(Map<String, Object> attr) {
         return (UploadPretreatment) super.setAttr(attr);
     }
 

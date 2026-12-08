@@ -1,6 +1,5 @@
 package io.github.yilers.x.file.storage.core.upload;
 
-import cn.hutool.core.lang.Dict;
 import io.github.yilers.x.file.storage.core.FileInfo;
 import io.github.yilers.x.file.storage.core.FileStorageService;
 import java.util.LinkedHashMap;
@@ -72,7 +71,7 @@ public class InitiateMultipartUploadPretreatment {
     /**
      * 附加属性字典
      */
-    private Dict attr;
+    private Map<String, Object> attr;
     /**
      * 文件的访问控制列表，一般情况下只有对象存储支持该功能
      * 详情见{@link FileInfo#setFileAcl}
@@ -256,8 +255,8 @@ public class InitiateMultipartUploadPretreatment {
     /**
      * 获取附加属性字典
      */
-    public Dict getAttr() {
-        if (attr == null) attr = new Dict();
+    public Map<String, Object> getAttr() {
+        if (attr == null) attr = new LinkedHashMap<>();
         return attr;
     }
 

@@ -1,6 +1,5 @@
 package io.github.yilers.x.file.storage.core;
 
-import cn.hutool.core.lang.Dict;
 import io.github.yilers.x.file.storage.core.constant.Constant;
 import io.github.yilers.x.file.storage.core.hash.HashInfo;
 import java.io.Serializable;
@@ -116,9 +115,9 @@ public class FileInfo implements Serializable {
     private Map<String, String> thUserMetadata;
 
     /**
-     * 附加属性字典
+     * 附加属性
      */
-    private Dict attr;
+    private Map<String, Object> attr;
 
     /**
      * 文件的访问控制列表，一般情况下只有对象存储支持该功能，支持 String 或对应存储平台的 ACL 对象

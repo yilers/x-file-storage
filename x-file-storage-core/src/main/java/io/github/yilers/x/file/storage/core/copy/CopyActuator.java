@@ -1,7 +1,6 @@
 package io.github.yilers.x.file.storage.core.copy;
 
 import cn.hutool.core.io.file.FileNameUtil;
-import cn.hutool.core.lang.Dict;
 import cn.hutool.core.util.StrUtil;
 import io.github.yilers.x.file.storage.core.Downloader;
 import io.github.yilers.x.file.storage.core.FileInfo;
@@ -134,7 +133,7 @@ public class CopyActuator {
             destFileInfo.setThUserMetadata(new LinkedHashMap<>(srcFileInfo.getThUserMetadata()));
         }
         if (srcFileInfo.getAttr() != null) {
-            destFileInfo.setAttr(new Dict(srcFileInfo.getAttr()));
+            destFileInfo.setAttr(new LinkedHashMap<>(srcFileInfo.getAttr()));
         }
         if (srcFileInfo.getHashInfo() != null) {
             destFileInfo.setHashInfo(new HashInfo(srcFileInfo.getHashInfo()));
