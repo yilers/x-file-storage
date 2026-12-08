@@ -53,6 +53,19 @@ class HttpServletRequestUploadMd5Test {
     }
 
     @Test
+    void uploadsWithQuotedBoundaryParameters() throws IOException {
+        byte[] content = "hello world\r\n".getBytes(StandardCharsets.UTF_8);
+
+        MockHttpServletRequest quoted = request(content, "test-boundary");
+        quoted.setContentType("multipart/form-data; boundary=\"test-boundary\"");
+        assertUploadMatchesContent(quoted, content);
+
+        MockHttpServletRequest withOtherParameters = request(content, "test boundary:42");
+        withOtherParameters.setContentType("multipart/form-data; charset=UTF-8; BOUNDARY = \"test boundary:42\"");
+        assertUploadMatchesContent(withOtherParameters, content);
+    }
+
+    @Test
     void stripsTheSeparatorWhenItsCrLfSpansTwoBuffers() throws IOException {
         byte[] content = new byte[MultipartFormDataReader.BUFFER_LENGTH - 1];
         Arrays.fill(content, (byte) 'a');

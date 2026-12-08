@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.Getter;
+import org.apache.tika.mime.MediaType;
 
 /**
  * multipart/form-data 读取器
@@ -334,12 +335,10 @@ public class MultipartFormDataReader {
          */
         public static String getBoundary(String contentType) {
             if (contentType == null) return null;
-            int begin = contentType.indexOf("boundary=");
-            if (begin < 0) return null;
-            int end = contentType.indexOf(";", begin);
-            if (end < 0) end = contentType.length();
-            begin += "boundary=".length();
-            return contentType.substring(begin, end).trim();
+            MediaType mediaType = MediaType.parse(contentType);
+            String boundary =
+                    mediaType == null ? null : mediaType.getParameters().get("boundary");
+            return StrUtil.isBlank(boundary) ? null : boundary;
         }
     }
 
