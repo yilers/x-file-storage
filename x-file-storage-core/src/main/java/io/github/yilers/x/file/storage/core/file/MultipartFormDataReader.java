@@ -202,6 +202,7 @@ public class MultipartFormDataReader {
         private final MultipartFormData data;
         private int bufferLength = 0;
         private int index = -1;
+        private boolean atLineStart = true;
         /**
          * 状态，0未读取，1读取中，2已读完
          */
@@ -221,6 +222,12 @@ public class MultipartFormDataReader {
             return data.buffer[++index] & 0xff;
         }
 
+        @Override
+        public void close() throws IOException {
+            // 表单参数和缩略图共用请求流，读完主文件后再关闭。
+            if (this == data.fileInputStream) data.inputStream.close();
+        }
+
         protected void readLineBuffer() throws IOException {
             if (status == 2) return;
             int readLength = readLine(data.inputStream, data.buffer, 0, data.buffer.length);
@@ -228,18 +235,28 @@ public class MultipartFormDataReader {
 
             data.totalReadLength += readLength;
             // 判断是否为结束行
-            if (isEndLine(data.buffer, readLength)) {
+            if (atLineStart && isEndLine(data.buffer, readLength)) {
                 status = 2;
                 return;
             }
 
             bufferLength = readLength;
             index = -1;
+            atLineStart = data.buffer[readLength - 1] == '\n';
 
             // 如果当前读取的数据是以换行符结尾的，则判断下一行是否为结束行
             if (endsWithLineEndFlag(data.buffer, readLength) && nextLineIsEndLine()) {
                 status = 2;
                 bufferLength -= data.boundary.lineEndFlagBytes.length;
+            } else if (readLength == data.buffer.length
+                    && data.boundary.lineEndFlagBytes.length == 2
+                    && data.buffer[readLength - 1] == '\r'
+                    && nextLineIsEndLine(true)) {
+                // 分隔符前的 CRLF 可能被缓冲区拆开。跳过流中剩余的 LF，保留下一行分隔符。
+                data.inputStream.read();
+                data.totalReadLength++;
+                status = 2;
+                bufferLength--;
             }
         }
 
@@ -247,9 +264,15 @@ public class MultipartFormDataReader {
          * 下一行是结束行
          */
         protected boolean nextLineIsEndLine() throws IOException {
-            data.inputStream.mark(data.boundary.endLineBytes.length);
+            return nextLineIsEndLine(false);
+        }
+
+        private boolean nextLineIsEndLine(boolean skipLeadingLf) throws IOException {
             byte[] bytes = new byte[data.boundary.endLineBytes.length];
-            int readLength = readLine(data.inputStream, bytes, 0, bytes.length);
+            data.inputStream.mark(bytes.length + (skipLeadingLf ? 1 : 0));
+            int readLength = !skipLeadingLf || data.inputStream.read() == '\n'
+                    ? readLine(data.inputStream, bytes, 0, bytes.length)
+                    : -1;
             data.inputStream.reset();
             return isEndLine(bytes, readLength);
         }

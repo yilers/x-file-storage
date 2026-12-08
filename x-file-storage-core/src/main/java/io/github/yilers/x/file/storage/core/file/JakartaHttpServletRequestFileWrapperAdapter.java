@@ -39,7 +39,7 @@ public class JakartaHttpServletRequestFileWrapperAdapter implements FileWrapperA
             if (name == null) name = data.getFileOriginalFilename();
             if (contentType == null) contentType = data.getFileContentType();
             if (size == null) size = data.getFileSize();
-            return new HttpServletRequestFileWrapper(data.getInputStream(), name, contentType, size, data);
+            return new HttpServletRequestFileWrapper(data.getFileInputStream(), name, contentType, size, data);
         }
     }
 }
