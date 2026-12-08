@@ -44,8 +44,8 @@
             <version>${mybatis-plus-boot-starter.version}</version>
         </dependency>
         <dependency>
-            <groupId>mysql</groupId>
-            <artifactId>mysql-connector-java</artifactId>
+            <groupId>com.mysql</groupId>
+            <artifactId>mysql-connector-j</artifactId>
             <scope>runtime</scope>
         </dependency>
         <!-- WebDAV -->
@@ -55,7 +55,7 @@
         <!--                </dependency>-->
         <!-- SFTP -->
         <!--        <dependency>-->
-        <!--            <groupId>com.jcraft</groupId>-->
+        <!--            <groupId>com.github.mwiede</groupId>-->
         <!--            <artifactId>jsch</artifactId>-->
         <!--        </dependency>-->
         <!-- FTP -->
@@ -78,6 +78,10 @@
         <dependency>
             <groupId>io.minio</groupId>
             <artifactId>minio</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.squareup.okhttp3</groupId>
+            <artifactId>okhttp-jvm</artifactId>
         </dependency>
         <!-- MongoDB GridFS -->
         <!--        <dependency>-->

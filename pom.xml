@@ -109,36 +109,38 @@
         <!--endregion-->
 
         <!-- Spring 组件 -->
-        <spring-boot.version>2.7.2</spring-boot.version>
+        <spring-boot.version>2.7.18</spring-boot.version>
+        <spring-framework.version>5.3.39</spring-framework.version>
         <!-- Solon 组件 -->
         <solon.version>2.8.4</solon.version>
 
         <!--region 3rd SDK-->
-        <aliyun-sdk-oss.version>3.16.1</aliyun-sdk-oss.version>
-        <aws-java-sdk-s3.version>1.12.429</aws-java-sdk-s3.version>
-        <aws-java-sdk-s3-v2.version>2.29.29</aws-java-sdk-s3-v2.version>
-        <bce-java-sdk.version>0.10.251</bce-java-sdk.version>
-        <commons-net.version>3.9.0</commons-net.version>
-        <commons-pool2.version>2.11.1</commons-pool2.version>
+        <aliyun-sdk-oss.version>3.18.5</aliyun-sdk-oss.version>
+        <aws-java-sdk-s3.version>1.12.797</aws-java-sdk-s3.version>
+        <aws-java-sdk-s3-v2.version>2.45.1</aws-java-sdk-s3-v2.version>
+        <bce-java-sdk.version>0.10.450</bce-java-sdk.version>
+        <commons-net.version>3.13.0</commons-net.version>
+        <commons-pool2.version>2.13.1</commons-pool2.version>
         <cos_api.version>5.6.137</cos_api.version>
-        <esdk-obs-java.version>3.22.12</esdk-obs-java.version>
-        <google-cloud-storage.version>2.20.1</google-cloud-storage.version>
-        <hutool.version>5.8.28</hutool.version>
+        <esdk-obs-java.version>3.26.9</esdk-obs-java.version>
+        <google-cloud-storage.version>2.80.0</google-cloud-storage.version>
+        <hutool.version>5.8.48</hutool.version>
         <javax.servlet-api.version>4.0.1</javax.servlet-api.version>
         <jakarta.servlet-api.version>5.0.0</jakarta.servlet-api.version>
-        <jsch.version>0.1.55</jsch.version>
-        <lombok.version>1.18.16</lombok.version>
-        <minio.version>8.5.2</minio.version>
+        <jsch.version>2.28.9</jsch.version>
+        <lombok.version>1.18.48</lombok.version>
+        <minio.version>8.6.0</minio.version>
+        <okhttp-jvm.version>5.1.0</okhttp-jvm.version>
         <mongodb-gridfs.version>4.6.1</mongodb-gridfs.version>
-        <qiniu-java-sdk.version>7.12.1</qiniu-java-sdk.version>
+        <qiniu-java-sdk.version>7.19.0</qiniu-java-sdk.version>
         <sardine.version>5.10</sardine.version>
-        <thumbnailator.version>0.4.20</thumbnailator.version>
-        <tika-core.version>2.4.1</tika-core.version>
+        <thumbnailator.version>0.4.21</thumbnailator.version>
+        <tika-core.version>2.9.4</tika-core.version>
         <upyun-java-sdk.version>4.2.3</upyun-java-sdk.version>
         <fastdfs-client-java.version>1.30-20230328</fastdfs-client-java.version>
-        <azure-storage-blob.version>12.23.1</azure-storage-blob.version>
-        <azure-storage-file-datalake.version>12.18.1</azure-storage-file-datalake.version>
-        <ve-tos-java-sdk.version>2.8.8</ve-tos-java-sdk.version>
+        <azure-storage-blob.version>12.37.2</azure-storage-blob.version>
+        <azure-storage-file-datalake.version>12.30.2</azure-storage-file-datalake.version>
+        <ve-tos-java-sdk.version>2.9.19</ve-tos-java-sdk.version>
         <!--endregion-->
 
         <!--region Maven Plugins-->
@@ -220,6 +222,18 @@
                 <artifactId>spring-boot-configuration-processor</artifactId>
                 <version>${spring-boot.version}</version>
             </dependency>
+            <dependency>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-autoconfigure</artifactId>
+                <version>${spring-boot.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.springframework</groupId>
+                <artifactId>spring-framework-bom</artifactId>
+                <version>${spring-framework.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <!--endregion-->
             <dependency>
                 <groupId>org.projectlombok</groupId>
@@ -255,6 +269,16 @@
                 <groupId>com.baidubce</groupId>
                 <artifactId>bce-java-sdk</artifactId>
                 <version>${bce-java-sdk.version}</version>
+                <exclusions>
+                    <exclusion>
+                        <groupId>org.apache.hbase</groupId>
+                        <artifactId>hbase-client</artifactId>
+                    </exclusion>
+                    <exclusion>
+                        <groupId>io.minio</groupId>
+                        <artifactId>minio</artifactId>
+                    </exclusion>
+                </exclusions>
             </dependency>
             <!-- WebDAV -->
             <dependency>
@@ -264,7 +288,7 @@
             </dependency>
             <!-- SFTP -->
             <dependency>
-                <groupId>com.jcraft</groupId>
+                <groupId>com.github.mwiede</groupId>
                 <artifactId>jsch</artifactId>
                 <version>${jsch.version}</version>
             </dependency>
@@ -279,6 +303,17 @@
                 <groupId>io.minio</groupId>
                 <artifactId>minio</artifactId>
                 <version>${minio.version}</version>
+                <exclusions>
+                    <exclusion>
+                        <groupId>com.squareup.okhttp3</groupId>
+                        <artifactId>okhttp</artifactId>
+                    </exclusion>
+                </exclusions>
+            </dependency>
+            <dependency>
+                <groupId>com.squareup.okhttp3</groupId>
+                <artifactId>okhttp-jvm</artifactId>
+                <version>${okhttp-jvm.version}</version>
             </dependency>
             <!-- MongoDB GridFS -->
             <dependency>
