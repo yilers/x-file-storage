@@ -1,41 +1,17 @@
-<h3 align="center">
-	<img src="https://x-file-storage.xuyanwu.cn/assets/logo.svg" height="200px"  alt="logo"/><br />
-	<span>原名 X Spring File Storage 现已捐赠至 <a target="_blank" href="https://dromara.org/zh">dromara</a> 开源组织</span>
-</h3>
+# X File Storage 社区维护版
 
-<p align="center">
-    <a target="_blank" href="https://x-file-storage.dromara.org">x-file-storage.dromara.org</a> |
-	<a target="_blank" href="https://x-file-storage.xuyanwu.cn">x-file-storage.xuyanwu.cn</a> |
-	<a target="_blank" href="https://spring-file-storage.xuyanwu.cn">spring-file-storage.xuyanwu.cn</a>
-</p>
+本项目由 `yilers` 维护，基于 [Dromara X File Storage 2.3.0](https://github.com/dromara/x-file-storage/releases/tag/2.3.0) 的 Apache-2.0 源码，保留原项目贡献记录。社区版修改了 Maven 坐标、Java 包名及部分实现和依赖。
 
-<p align="center">
-	<a target="_blank" href="https://central.sonatype.com/search?q=org.dromara.x-file-storage">
-		<img src="https://img.shields.io/maven-central/v/org.dromara.x-file-storage/x-file-storage-core.svg?label=Maven%20Central" />
-	</a>
-	<a target="_blank" href="https://www.apache.org/licenses/LICENSE-2.0">
-		<img src="https://img.shields.io/badge/license-Apache%202-green.svg" />
-	</a>
-	<a target="_blank" href="https://www.oracle.com/technetwork/java/javase/downloads/index.html">
-		<img src="https://img.shields.io/badge/JDK-8+-blue.svg" />
-	</a>
-	<a target="_blank" href='https://github.com/dromara/x-file-storage'>
-		<img src="https://img.shields.io/github/stars/dromara/x-file-storage.svg?style=social" alt="github star"/>
-	</a>
-    <a href='https://gitee.com/dromara/x-file-storage'>
-        <img src='https://gitee.com/dromara/x-file-storage/badge/star.svg?theme=dark' alt='star' />
-    </a>
-    <a href='https://gitcode.com/dromara/x-file-storage'>
-        <img src='https://gitcode.com/dromara/x-file-storage/star/badge.svg' alt='star' />
-    </a>
-    <br />
-    <a href='https://jq.qq.com/?_wv=1027&k=eGfeNqka'>
-        <img src='https://img.shields.io/badge/QQ%E7%BE%A4-515706495-orange' alt='515706495' />
-    </a>
-    <a target="_blank" href='https://x-file-storage.xuyanwu.cn/#/?id=🌶%ef%b8%8fvip交流群'>
-        <img src='https://img.shields.io/badge/付费-VIP交流群-brightgreen' alt='' />
-    </a>
-</p>
+### 从上游 2.3.0 迁移
+
+- 将 Maven `groupId` 从 `org.dromara.x-file-storage` 改为 `io.github.yilers`，模块的 `artifactId` 沿用原名。
+- 将应用中的 `org.dromara.x.file.storage` import 和类名字符串更新为 `io.github.yilers.x.file.storage`。
+- 继续使用 `dromara.x-file-storage` 配置前缀和原有配置项。升级时移除依赖树中的旧坐标，避免同一应用装配两套存储服务。
+- 当前示例使用开发版本 `3.0.0-SNAPSHOT`，从源码执行 `./mvnw install` 后可在使用同一本地 Maven 仓库的项目中引用。
+
+[社区维护仓库](https://github.com/yilers/x-file-storage) · [问题反馈](https://github.com/yilers/x-file-storage/issues) · [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)
+
+[社区版更新记录](docs/社区版更新记录.md)
 
 -------
 
@@ -50,7 +26,7 @@ Amazon S3、Amazon S3 V2、GoogleCloud Storage、FastDFS、 Azure Blob Storage�
 
 🚚 支持在不同存储平台之间迁移文件，详情查看 [迁移文件](https://x-file-storage.xuyanwu.cn/#/迁移文件)
 
-GitHub：https://github.com/dromara/x-file-storage
+上游 GitHub：https://github.com/dromara/x-file-storage
 <br />
 Gitee：https://gitee.com/dromara/x-file-storage
 <br />
@@ -58,7 +34,7 @@ GitCode：https://gitcode.com/dromara/x-file-storage
 
 -------
 
-### 📜更新记录
+### 📜上游更新记录
 
 这里是简要的更新记录，查看 [详细的更新记录](https://x-file-storage.xuyanwu.cn/#/更新记录)
 
@@ -73,7 +49,7 @@ GitCode：https://gitcode.com/dromara/x-file-storage
 
 -------
 
-### 📅更新计划
+### 📅上游历史更新计划
 
 - 接入存储平台：HDFS、Samba、NFS
 - 追加缩略图
@@ -97,15 +73,15 @@ GitCode：https://gitcode.com/dromara/x-file-storage
 ```xml
 <!-- 引入本项目 -->
 <dependency>
-    <groupId>org.dromara.x-file-storage</groupId>
+    <groupId>io.github.yilers</groupId>
     <artifactId>x-file-storage-spring</artifactId>
-    <version>2.3.0</version>
+    <version>3.0.0-SNAPSHOT</version>
 </dependency>
 <!-- 引入 阿里云 OSS SDK，如果使用其它存储平台，就引入对应的 SDK  -->
 <dependency>
     <groupId>com.aliyun.oss</groupId>
     <artifactId>aliyun-sdk-oss</artifactId>
-    <version>3.16.1</version>
+    <version>3.18.5</version>
 </dependency>
 ```  
 

@@ -6,9 +6,9 @@
 
 ```xml
 <dependency>
-    <groupId>org.dromara.x-file-storage</groupId>
+    <groupId>io.github.yilers</groupId>
     <artifactId>x-file-storage-core</artifactId>
-    <version>2.3.0</version>
+    <version>3.0.0-SNAPSHOT</version>
 </dependency>
 ```
 
