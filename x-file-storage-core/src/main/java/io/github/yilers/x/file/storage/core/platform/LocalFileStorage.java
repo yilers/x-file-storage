@@ -355,11 +355,11 @@ public class LocalFileStorage implements FileStorage {
 
     @Override
     public boolean delete(FileInfo fileInfo) {
+        if (StrUtil.isBlank(fileInfo.getFilename())) return false;
         try {
-            if (fileInfo.getThFilename() != null) { // 删除缩略图
-                FileUtil.del(getAbsolutePath(getThFileKey(fileInfo)));
-            }
-            return FileUtil.del(getAbsolutePath(getFileKey(fileInfo)));
+            String thumbnailKey = getThFileKey(fileInfo);
+            return Tools.deleteLocalFiles(
+                    getAbsolutePath(getFileKey(fileInfo)), thumbnailKey == null ? null : getAbsolutePath(thumbnailKey));
         } catch (Exception e) {
             throw ExceptionFactory.delete(fileInfo, platform, e);
         }

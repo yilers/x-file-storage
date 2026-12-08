@@ -18,6 +18,7 @@ import io.github.yilers.x.file.storage.core.file.FileWrapper;
 import io.github.yilers.x.file.storage.core.get.*;
 import io.github.yilers.x.file.storage.core.move.MovePretreatment;
 import io.github.yilers.x.file.storage.core.upload.*;
+import io.github.yilers.x.file.storage.core.util.Tools;
 import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.IOException;
@@ -341,11 +342,11 @@ public class LocalPlusFileStorage implements FileStorage {
 
     @Override
     public boolean delete(FileInfo fileInfo) {
+        if (StrUtil.isBlank(fileInfo.getFilename())) return false;
         try {
-            if (fileInfo.getThFilename() != null) { // 删除缩略图
-                FileUtil.del(getAbsolutePath(getThFileKey(fileInfo)));
-            }
-            return FileUtil.del(getAbsolutePath(getFileKey(fileInfo)));
+            String thumbnailKey = getThFileKey(fileInfo);
+            return Tools.deleteLocalFiles(
+                    getAbsolutePath(getFileKey(fileInfo)), thumbnailKey == null ? null : getAbsolutePath(thumbnailKey));
         } catch (Exception e) {
             throw ExceptionFactory.delete(fileInfo, platform, e);
         }

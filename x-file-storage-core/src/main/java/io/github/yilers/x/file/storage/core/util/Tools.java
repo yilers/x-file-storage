@@ -5,6 +5,12 @@ import cn.hutool.core.util.EnumUtil;
 import cn.hutool.core.util.StrUtil;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BiConsumer;
@@ -12,6 +18,30 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 
 public class Tools {
+    /**
+     * 删除主文件和可选缩略图。若有目标是目录或其他非普通文件，则不删除任何目标。
+     */
+    public static boolean deleteLocalFiles(String filePath, String thumbnailPath) throws IOException {
+        Path file = Paths.get(filePath);
+        Path thumbnail = thumbnailPath == null ? null : Paths.get(thumbnailPath);
+        if (!isRegularFileOrMissing(file) || (thumbnail != null && !isRegularFileOrMissing(thumbnail))) {
+            return false;
+        }
+
+        if (thumbnail != null) Files.deleteIfExists(thumbnail);
+        Files.deleteIfExists(file);
+        return true;
+    }
+
+    private static boolean isRegularFileOrMissing(Path path) throws IOException {
+        try {
+            return Files.readAttributes(path, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS)
+                    .isRegularFile();
+        } catch (NoSuchFileException e) {
+            return true;
+        }
+    }
+
     /**
      * 获取父路径
      */

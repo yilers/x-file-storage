@@ -49,10 +49,11 @@
             <scope>runtime</scope>
         </dependency>
         <!-- WebDAV -->
-        <!--                <dependency>-->
-        <!--                    <groupId>com.github.lookfirst</groupId>-->
-        <!--                    <artifactId>sardine</artifactId>-->
-        <!--                </dependency>-->
+        <dependency>
+            <groupId>com.github.lookfirst</groupId>
+            <artifactId>sardine</artifactId>
+            <scope>test</scope>
+        </dependency>
         <!-- SFTP -->
         <!--        <dependency>-->
         <!--            <groupId>com.github.mwiede</groupId>-->

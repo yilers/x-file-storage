@@ -216,23 +216,46 @@ public class WebDavFileStorage implements FileStorage {
 
     @Override
     public boolean delete(FileInfo fileInfo) {
+        if (StrUtil.isBlank(fileInfo.getFilename())) return false;
         Sardine client = getClient();
         try {
-            if (fileInfo.getThFilename() != null) { // 删除缩略图
-                try {
-                    client.delete(getUrl(getThFileKey(fileInfo)));
-                } catch (SardineException e) {
-                    if (e.getStatusCode() != 404) throw e;
-                }
-            }
-            try {
-                client.delete(getUrl(getFileKey(fileInfo)));
-            } catch (SardineException e) {
-                if (e.getStatusCode() != 404) throw e;
-            }
+            String fileUrl = getUrl(getFileKey(fileInfo));
+            DavResource file = getDeleteTarget(client, fileUrl);
+            if (file != null && file.isDirectory()) return false;
+
+            String thumbnailKey = getThFileKey(fileInfo);
+            String thumbnailUrl = thumbnailKey == null ? null : getUrl(thumbnailKey);
+            DavResource thumbnail = thumbnailUrl == null ? null : getDeleteTarget(client, thumbnailUrl);
+            if (thumbnail != null && thumbnail.isDirectory()) return false;
+
+            if (thumbnail != null) deleteFile(client, thumbnailUrl);
+            if (file != null) deleteFile(client, fileUrl);
             return true;
         } catch (Exception e) {
             throw ExceptionFactory.delete(fileInfo, platform, e);
+        }
+    }
+
+    private DavResource getDeleteTarget(Sardine client, String url) throws IOException {
+        try {
+            List<DavResource> resources = client.list(url, 0, false);
+            if (resources.size() != 1) throw new IOException("无法确认 WebDAV 删除目标类型：" + url);
+            DavResource resource = resources.get(0);
+            int status = resource.getStatusCode();
+            if (status == 404) return null;
+            if (status < 200 || status >= 300) throw new IOException("WebDAV 资源查询返回状态码 " + status + "：" + url);
+            return resource;
+        } catch (SardineException e) {
+            if (e.getStatusCode() == 404) return null;
+            throw e;
+        }
+    }
+
+    private void deleteFile(Sardine client, String url) throws IOException {
+        try {
+            client.delete(url);
+        } catch (SardineException e) {
+            if (e.getStatusCode() != 404) throw e;
         }
     }
 
