@@ -3,7 +3,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <parent>
-        <groupId>org.dromara.x-file-storage</groupId>
+        <groupId>io.github.yilers</groupId>
         <artifactId>x-file-storage-parent</artifactId>
         <version>${revision}</version>
     </parent>
@@ -36,7 +36,7 @@
 
     <dependencies>
         <dependency>
-            <groupId>org.dromara.x-file-storage</groupId>
+            <groupId>io.github.yilers</groupId>
             <artifactId>x-file-storage-spring</artifactId>
         </dependency>
         <!--糊涂工具类核心-->

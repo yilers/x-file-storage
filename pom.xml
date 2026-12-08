@@ -2,14 +2,14 @@
 <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>org.dromara.x-file-storage</groupId>
+    <groupId>io.github.yilers</groupId>
     <artifactId>x-file-storage-parent</artifactId>
     <version>${revision}</version>
     <packaging>pom</packaging>
 
     <name>X File Storage</name>
-    <description>A File Storage Service</description>
-    <url>https://github.com/dromara/x-file-storage</url>
+    <description>Community-maintained fork of X File Storage</description>
+    <url>https://github.com/yilers/x-file-storage</url>
 
     <licenses>
         <license>
@@ -19,6 +19,13 @@
     </licenses>
 
     <developers>
+        <developer>
+            <id>yilers</id>
+            <url>https://github.com/yilers</url>
+            <roles>
+                <role>Maintainer</role>
+            </roles>
+        </developer>
         <developer>
             <id>XuYanwu</id>
             <name>Xu Yanwu</name>
@@ -85,13 +92,13 @@
     </modules>
 
     <scm>
-        <connection>scm:git:git@github.com:dromara/x-file-storage.git</connection>
-        <developerConnection>scm:git:git@github.com:dromara/x-file-storage.git</developerConnection>
-        <url>git@github.com:dromara/x-file-storage.git</url>
+        <connection>scm:git:https://github.com/yilers/x-file-storage.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/yilers/x-file-storage.git</developerConnection>
+        <url>https://github.com/yilers/x-file-storage</url>
     </scm>
 
     <properties>
-        <revision>2.3.0</revision>
+        <revision>3.0.0-SNAPSHOT</revision>
         <!--region Maven Base-->
         <maven.version>3.9.9</maven.version>
         <java.version>8</java.version>
@@ -153,12 +160,12 @@
         <dependencies>
             <!--region 1rd-->
             <dependency>
-                <groupId>org.dromara.x-file-storage</groupId>
+                <groupId>io.github.yilers</groupId>
                 <artifactId>x-file-storage-spring</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
-                <groupId>org.dromara.x-file-storage</groupId>
+                <groupId>io.github.yilers</groupId>
                 <artifactId>x-file-storage-core</artifactId>
                 <version>${project.version}</version>
             </dependency>
