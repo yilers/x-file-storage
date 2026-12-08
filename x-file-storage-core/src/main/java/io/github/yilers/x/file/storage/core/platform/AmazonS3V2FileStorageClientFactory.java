@@ -3,9 +3,11 @@ package io.github.yilers.x.file.storage.core.platform;
 import cn.hutool.core.util.StrUtil;
 import io.github.yilers.x.file.storage.core.FileStorageProperties.AmazonS3V2Config;
 import java.net.URI;
+import java.util.Locale;
 import lombok.*;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3ClientBuilder;
@@ -28,6 +30,7 @@ public class AmazonS3V2FileStorageClientFactory
     private String secretKey;
     private String region;
     private String endPoint;
+    private String requestChecksumCalculation;
     private volatile AmazonS3V2Client client;
 
     public AmazonS3V2FileStorageClientFactory(AmazonS3V2Config config) {
@@ -36,6 +39,7 @@ public class AmazonS3V2FileStorageClientFactory
         secretKey = config.getSecretKey();
         region = config.getRegion();
         endPoint = config.getEndPoint();
+        requestChecksumCalculation = config.getRequestChecksumCalculation();
     }
 
     @Override
@@ -43,7 +47,9 @@ public class AmazonS3V2FileStorageClientFactory
         if (client == null) {
             synchronized (this) {
                 if (client == null) {
-                    client = new AmazonS3V2Client(accessKey, secretKey, region, endPoint);
+                    AmazonS3V2Client configured = new AmazonS3V2Client(accessKey, secretKey, region, endPoint);
+                    configured.setRequestChecksumCalculation(requestChecksumCalculation);
+                    client = configured;
                 }
             }
         }
@@ -65,6 +71,7 @@ public class AmazonS3V2FileStorageClientFactory
         private String secretKey;
         private String region;
         private String endPoint;
+        private String requestChecksumCalculation;
         private volatile S3Client client;
         private volatile S3Presigner presigner;
 
@@ -85,6 +92,10 @@ public class AmazonS3V2FileStorageClientFactory
                                 .region(Region.of(region));
                         if (StrUtil.isNotBlank(endPoint)) {
                             builder.endpointOverride(URI.create(endPoint));
+                        }
+                        if (StrUtil.isNotBlank(requestChecksumCalculation)) {
+                            builder.requestChecksumCalculation(RequestChecksumCalculation.valueOf(
+                                    requestChecksumCalculation.trim().toUpperCase(Locale.ROOT)));
                         }
                         client = builder.build();
                     }

@@ -583,6 +583,11 @@ public class FileStorageProperties {
 
         private String endPoint;
 
+        /**
+         * SDK 请求校验和策略。留空采用 SDK 默认行为，兼容存储可设为 WHEN_REQUIRED。
+         */
+        private String requestChecksumCalculation;
+
         private String bucketName;
 
         /**

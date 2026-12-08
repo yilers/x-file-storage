@@ -176,8 +176,10 @@ public class FtpFileStorage implements FileStorage {
             String path = getAbsolutePath(basePath + pre.getPath());
             FTPFile file;
             try {
-                client.cd(path);
-                file = client.getClient().listFiles(pre.getFilename())[0];
+                if (!client.cd(path)) return null;
+                FTPFile[] files = client.getClient().listFiles(pre.getFilename());
+                if (files.length == 0) return null;
+                file = files[0];
             } catch (Exception e) {
                 return null;
             }
