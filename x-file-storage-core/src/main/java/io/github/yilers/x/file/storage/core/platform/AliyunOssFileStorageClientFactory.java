@@ -1,5 +1,6 @@
 package io.github.yilers.x.file.storage.core.platform;
 
+import com.aliyun.oss.ClientBuilderConfiguration;
 import com.aliyun.oss.OSS;
 import com.aliyun.oss.OSSClientBuilder;
 import io.github.yilers.x.file.storage.core.FileStorageProperties.AliyunOssConfig;
@@ -18,6 +19,7 @@ public class AliyunOssFileStorageClientFactory implements FileStorageClientFacto
     private String accessKey;
     private String secretKey;
     private String endPoint;
+    private boolean supportCname;
     private volatile OSS client;
 
     public AliyunOssFileStorageClientFactory(AliyunOssConfig config) {
@@ -25,6 +27,7 @@ public class AliyunOssFileStorageClientFactory implements FileStorageClientFacto
         accessKey = config.getAccessKey();
         secretKey = config.getSecretKey();
         endPoint = config.getEndPoint();
+        supportCname = config.isSupportCname();
     }
 
     @Override
@@ -32,7 +35,9 @@ public class AliyunOssFileStorageClientFactory implements FileStorageClientFacto
         if (client == null) {
             synchronized (this) {
                 if (client == null) {
-                    client = new OSSClientBuilder().build(endPoint, accessKey, secretKey);
+                    ClientBuilderConfiguration clientConfiguration = new ClientBuilderConfiguration();
+                    clientConfiguration.setSupportCname(supportCname);
+                    client = new OSSClientBuilder().build(endPoint, accessKey, secretKey, clientConfiguration);
                 }
             }
         }

@@ -283,6 +283,11 @@ public class FileStorageProperties {
 
         private String endPoint;
 
+        /**
+         * 是否使用绑定到 Bucket 的自定义域名作为 Endpoint
+         */
+        private boolean supportCname;
+
         private String bucketName;
 
         /**
