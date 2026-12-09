@@ -35,7 +35,7 @@ println("缩略图文件授权访问地址："+thPresignedUrl);
 |---------------------|--------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|
 | 华为云 OBS             | 支持 GET、POST、PUT、DELETE、HEAD                                                                                        | [查看](https://support.huaweicloud.com/sdk-java-devg-obs/obs_21_0901.html)                                                              |
 | 阿里云 OSS             | 支持 GET、PUT                                                                                                         | [查看](https://help.aliyun.com/zh/oss/developer-reference/authorize-access-1?spm=a2c4g.11186623.0.0.21ec3b2bHHPzJn#section-8ii-3zg-2ib) |
-| 七牛云 Kodo            | 官方 SDK 仅支持 GET ，可以通过 Amazon S3 的 SDK 来使用七牛云 Kodo ：[兼容性说明](https://developer.qiniu.com/kodo/4086/aws-s3-compatible) | [查看](https://help.aliyun.com/zh/oss/developer-reference/authorize-access-1?spm=a2c4g.11186623.0.0.21ec3b2bHHPzJn#section-8ii-3zg-2ib) |
+| 七牛云 Kodo            | `qiniu-kodo` 的预签名接口支持 GET。需要 PUT 预签名上传时，通过 `amazon-s3-v2` 接入，见下方的七牛云示例。 | [七牛云 S3 上传示例](https://developer.qiniu.com/kodo/12558/aws-sdk-javascript-examples) |
 | 腾讯云 COS             | 支持 GET、POST、PUT、DELETE、HEAD                                                                                        | [查看](https://cloud.tencent.com/document/product/436/35217)                                                                            |
 | 百度云 BOS             | 支持 GET、PUT、DELETE、HEAD                                                                                             | [查看](https://cloud.baidu.com/doc/BOS/s/Wl60p2b61)                                                                                     |
 | MinIO               | 支持 GET、POST、PUT、DELETE、HEAD                                                                                        | [查看](https://min.io/docs/minio/linux/developers/java/API.html#getPresignedObjectUrl)                                                  |
@@ -187,6 +187,50 @@ MapProxy userMetadata = info3.getKebabCaseInsensitiveUserMetadata();
 //转换成 FileInfo 可方便进行其它操作或保存到数据库中
 FileInfo fileInfo = info3.toFileInfo();
 ```
+
+#### 七牛云 Kodo 预签名上传
+
+通过 `amazon-s3-v2` 生成七牛云 Kodo 的 PUT 上传链接。依赖使用 [快速入门中的 Amazon S3 V2](快速入门?id=amazon-s3-v2) 章节所列的 `software.amazon.awssdk:s3`。 [七牛云 S3 上传示例](https://developer.qiniu.com/kodo/12558/aws-sdk-javascript-examples)
+
+以下示例使用华东-浙江。请在七牛控制台确认 **S3 空间名**，并按桶所在地域替换 `region` 和 `end-point`。S3 空间名可能与原生 Kodo 空间名不同。 [七牛云 S3 服务域名和空间名](https://developer.qiniu.com/kodo/4088/s3-access-domainname)
+
+```yaml
+dromara:
+  x-file-storage:
+    amazon-s3-v2:
+      - platform: qiniu-s3-1
+        enable-storage: true
+        access-key: ${QINIU_ACCESS_KEY}
+        secret-key: ${QINIU_SECRET_KEY}
+        region: cn-east-1
+        end-point: https://s3.cn-east-1.qiniucs.com
+        bucket-name: your-s3-bucket
+        path-style-access: true
+        base-path: uploads/
+```
+
+服务端生成一个有效期为 10 分钟的上传链接，把 `upload.getUrl()` 和 `upload.getHeaders()` 返回给客户端。下面的示例会上传到对象键 `uploads/reports/report.pdf`。
+
+```java
+GeneratePresignedUrlResult upload = fileStorageService
+        .generatePresignedUrl()
+        .setPlatform("qiniu-s3-1")
+        .setPath("reports/")
+        .setFilename("report.pdf")
+        .setMethod(Constant.GeneratePresignedUrl.Method.PUT)
+        .setExpiration(java.util.Date.from(java.time.Instant.now().plusSeconds(600)))
+        .putHeaders(Constant.Metadata.CONTENT_TYPE, "application/pdf")
+        .generatePresignedUrl();
+```
+
+将 `PRESIGNED_URL` 设为返回的完整 URL 后执行下方命令。请求体直接发送文件字节，`Content-Type` 与签名时保持一致。HTTP 客户端会根据 URL 自动填充 `Host`，其他签名请求头按服务端返回的值发送。
+
+```sh
+curl --fail-with-body --upload-file report.pdf \
+    --header 'Content-Type: application/pdf' "$PRESIGNED_URL"
+```
+
+HTTP 状态为 `2xx` 表示上传成功。随后查询文件时也应指定 `qiniu-s3-1`，并使用签名时的 `path` 和 `filename`。
 
 ### 删除
 
