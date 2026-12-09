@@ -13,6 +13,7 @@ import io.github.yilers.x.file.storage.core.platform.FileStorage;
 import io.github.yilers.x.file.storage.core.recorder.FileRecorder;
 import io.github.yilers.x.file.storage.core.tika.ContentTypeDetect;
 import java.io.IOException;
+import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -46,30 +47,35 @@ public class CompleteMultipartUploadActuator {
                             MultipartUploadSupportInfo supportInfo =
                                     fileStorageService.isSupportMultipartUpload(_fileStorage);
 
+                            boolean completePartList = true;
                             // 如果未传入分片信息，则获取全部分片
                             if (_pre.getPartInfoList() == null && supportInfo.getIsSupportListParts()) {
                                 FilePartInfoList partInfoList =
                                         fileStorageService.listParts(_fileInfo).listParts(_fileStorage, aspectList);
                                 _pre.setPartInfoList(partInfoList.getList());
+                                completePartList = !Boolean.TRUE.equals(partInfoList.getIsTruncated());
                             }
 
                             _fileStorage.completeMultipartUpload(_pre);
+                            if (_fileInfo.getSize() == null && completePartList) {
+                                _fileInfo.setSize(sumPartSizes(_pre.getPartInfoList()));
+                            }
                             _fileRecorder.update(_fileInfo);
                             _fileRecorder.deleteFilePartByUploadId(_fileInfo.getUploadId());
 
                             // 文件上传完成，识别文件 ContentType
-                            if (StrUtil.isNotBlank(_fileInfo.getContentType())) {
+                            if (StrUtil.isBlank(_fileInfo.getContentType())) {
                                 try {
                                     new Downloader(_fileInfo, aspectList, _fileStorage, Downloader.TARGET_FILE)
                                             .inputStream(in -> {
                                                 try {
                                                     _fileInfo.setContentType(_contentTypeDetect.detect(
                                                             in, _fileInfo.getOriginalFilename()));
-                                                    // 这里静默关闭流，防止出现 Premature end of Content-Length
-                                                    // delimited message body 错误
-                                                    IoUtil.close(in);
                                                 } catch (IOException e) {
                                                     throw new RuntimeException(e);
+                                                } finally {
+                                                    // 静默关闭流，防止关闭时的异常覆盖识别结果。
+                                                    IoUtil.close(in);
                                                 }
                                             });
                                     _fileRecorder.update(_fileInfo);
@@ -79,5 +85,16 @@ public class CompleteMultipartUploadActuator {
                             return _fileInfo;
                         })
                 .next(pre, fileStorage, fileRecorder, contentTypeDetect);
+    }
+
+    private static Long sumPartSizes(List<FilePartInfo> parts) {
+        if (parts == null || parts.isEmpty()) return null;
+        long total = 0;
+        for (FilePartInfo part : parts) {
+            Long size = part == null ? null : part.getPartSize();
+            if (size == null || size < 0 || size > Long.MAX_VALUE - total) return null;
+            total += size;
+        }
+        return total;
     }
 }
