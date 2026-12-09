@@ -1,7 +1,6 @@
 package io.github.yilers.x.file.storage.spring.file;
 
 import cn.hutool.core.io.FileUtil;
-import cn.hutool.core.io.IoUtil;
 import io.github.yilers.x.file.storage.core.exception.FileStorageRuntimeException;
 import io.github.yilers.x.file.storage.core.file.FileWrapper;
 import java.io.BufferedInputStream;
@@ -43,18 +42,11 @@ public class MultipartFileWrapper implements FileWrapper {
 
     @Override
     public void transferTo(File dest) {
-        // 在某些 SpringBoot 版本中，例如 2.4.6，此方法会调用失败，
-        // 此时尝试手动将 InputStream 写入指定文件，
-        // 根据文档来看 MultipartFile 最终都会由框架从临时目录中删除
+        // 按流写入独立文件，避免 Jetty 移动 Part 后将存储文件纳入请求清理。
         try {
-            file.transferTo(dest);
-            IoUtil.close(inputStream);
-        } catch (Exception ignored) {
-            try {
-                FileUtil.writeFromStream(getInputStream(), dest);
-            } catch (Exception e) {
-                throw new FileStorageRuntimeException("文件移动失败", e);
-            }
+            FileUtil.writeFromStream(getInputStream(), dest);
+        } catch (Exception e) {
+            throw new FileStorageRuntimeException("文件写入失败", e);
         }
     }
 

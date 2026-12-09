@@ -2,6 +2,7 @@ package io.github.yilers.x.file.storage.test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import cn.hutool.crypto.digest.DigestUtil;
@@ -14,9 +15,12 @@ import io.github.yilers.x.file.storage.core.file.MultipartFormDataReader;
 import io.github.yilers.x.file.storage.spring.file.MultipartFileWrapperAdapter;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
 import java.util.Collections;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,6 +28,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.mock.web.MockPart;
+import org.springframework.web.multipart.MultipartHttpServletRequest;
+import org.springframework.web.multipart.support.StandardServletMultipartResolver;
 
 class HttpServletRequestUploadMd5Test {
     @TempDir
@@ -50,6 +57,45 @@ class HttpServletRequestUploadMd5Test {
         assertUploadMatchesContent(file, content);
         assertUploadMatchesContent(request(content, "first-boundary"), content);
         assertUploadMatchesContent(request(content, "second-boundary"), content);
+    }
+
+    @Test
+    void preservesTheStoredMultipartFileAfterServletCleanup(@TempDir Path uploadDirectory) throws IOException {
+        byte[] content = "hello world\r\n".getBytes(StandardCharsets.UTF_8);
+        Path temporaryFile = Files.write(uploadDirectory.resolve("upload.tmp"), content);
+        MockPart part = new MockPart("file", "test.bin", content) {
+            private Path backingFile = temporaryFile;
+
+            @Override
+            public InputStream getInputStream() throws IOException {
+                return Files.newInputStream(backingFile);
+            }
+
+            @Override
+            public void write(String destination) throws IOException {
+                // 模拟 Jetty 移动 Part 后更新底层文件路径。
+                backingFile = Files.move(backingFile, Paths.get(destination), StandardCopyOption.REPLACE_EXISTING);
+            }
+
+            @Override
+            public void delete() throws IOException {
+                Files.delete(backingFile);
+            }
+        };
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setContentType("multipart/form-data");
+        request.addPart(part);
+        StandardServletMultipartResolver resolver = new StandardServletMultipartResolver();
+        MultipartHttpServletRequest multipart = resolver.resolveMultipart(request);
+
+        FileInfo uploaded = service.of(multipart.getFile("file")).upload();
+        Path storedFile = storageDirectory.resolve(uploaded.getFilename());
+        assertArrayEquals(content, Files.readAllBytes(storedFile));
+
+        resolver.cleanupMultipart(multipart);
+
+        assertFalse(Files.exists(temporaryFile));
+        assertArrayEquals(content, Files.readAllBytes(storedFile));
     }
 
     @Test

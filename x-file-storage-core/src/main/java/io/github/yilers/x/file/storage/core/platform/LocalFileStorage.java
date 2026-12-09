@@ -80,7 +80,7 @@ public class LocalFileStorage implements FileStorage {
             File newFile = FileUtil.touch(getAbsolutePath(newFileKey));
             FileWrapper fileWrapper = pre.getFileWrapper();
             if (fileWrapper.supportTransfer()
-                    && pre.getHashCalculatorManager().getHashCalculatorList().isEmpty()) { // 移动文件，速度较快
+                    && pre.getHashCalculatorManager().getHashCalculatorList().isEmpty()) {
                 ProgressListener.quickStart(pre.getProgressListener(), fileWrapper.getSize());
                 fileWrapper.transferTo(newFile);
                 ProgressListener.quickFinish(pre.getProgressListener(), fileWrapper.getSize());
