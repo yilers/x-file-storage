@@ -84,34 +84,41 @@ public class MinioFileStorage implements FileStorage {
         fileInfo.setUrl(domain + newFileKey);
         Check.uploadNotSupportAcl(platform, fileInfo, pre);
         MinioClient client = getClient();
-        try (InputStreamPlus in = pre.getInputStreamPlus()) {
-            // MinIO 的 SDK 内部会自动分片上传
-            Long objectSize = fileInfo.getSize();
-            long partSize = -1;
-            if (fileInfo.getSize() == null || fileInfo.getSize() >= multipartThreshold) {
-                objectSize = -1L;
-                partSize = multipartPartSize;
-            }
-            client.putObject(
-                    PutObjectArgs.builder().bucket(bucketName).object(newFileKey).stream(in, objectSize, partSize)
-                            .contentType(fileInfo.getContentType())
-                            .headers(fileInfo.getMetadata())
-                            .userMetadata(fileInfo.getUserMetadata())
-                            .build());
-
-            if (fileInfo.getSize() == null) fileInfo.setSize(in.getProgressSize());
-
-            byte[] thumbnailBytes = pre.getThumbnailBytes();
-            if (thumbnailBytes != null) { // 上传缩略图
-                String newThFileKey = getThFileKey(fileInfo);
-                fileInfo.setThUrl(domain + newThFileKey);
-                client.putObject(PutObjectArgs.builder().bucket(bucketName).object(newThFileKey).stream(
-                                new ByteArrayInputStream(thumbnailBytes), thumbnailBytes.length, -1)
-                        .contentType(fileInfo.getThContentType())
-                        .headers(fileInfo.getThMetadata())
-                        .userMetadata(fileInfo.getThUserMetadata())
+        try {
+            InputStreamPlus in = pre.getInputStreamPlus();
+            try (InputStreamPlus uploadStream = in) {
+                // SDK 可能读够指定大小就停止，也可能在服务端确认前读到 EOF。
+                uploadStream.deferFinish();
+                // MinIO 的 SDK 内部会自动分片上传
+                Long objectSize = fileInfo.getSize();
+                long partSize = -1;
+                if (fileInfo.getSize() == null || fileInfo.getSize() >= multipartThreshold) {
+                    objectSize = -1L;
+                    partSize = multipartPartSize;
+                }
+                client.putObject(PutObjectArgs.builder().bucket(bucketName).object(newFileKey).stream(
+                                uploadStream, objectSize, partSize)
+                        .contentType(fileInfo.getContentType())
+                        .headers(fileInfo.getMetadata())
+                        .userMetadata(fileInfo.getUserMetadata())
                         .build());
+
+                if (fileInfo.getSize() == null) fileInfo.setSize(uploadStream.getProgressSize());
+
+                byte[] thumbnailBytes = pre.getThumbnailBytes();
+                if (thumbnailBytes != null) { // 上传缩略图
+                    String newThFileKey = getThFileKey(fileInfo);
+                    fileInfo.setThUrl(domain + newThFileKey);
+                    client.putObject(PutObjectArgs.builder().bucket(bucketName).object(newThFileKey).stream(
+                                    new ByteArrayInputStream(thumbnailBytes), thumbnailBytes.length, -1)
+                            .contentType(fileInfo.getThContentType())
+                            .headers(fileInfo.getThMetadata())
+                            .userMetadata(fileInfo.getThUserMetadata())
+                            .build());
+                }
             }
+
+            in.finish();
 
             return true;
         } catch (Exception e) {

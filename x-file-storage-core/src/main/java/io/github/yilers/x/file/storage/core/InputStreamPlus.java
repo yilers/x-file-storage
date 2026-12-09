@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
 import java.util.function.Consumer;
+import lombok.AccessLevel;
 import lombok.Getter;
 
 /**
@@ -20,6 +21,9 @@ public class InputStreamPlus extends FilterInputStream {
     protected final ProgressListener listener;
     protected final HashCalculatorManager hashCalculatorManager;
     protected int markFlag;
+
+    @Getter(AccessLevel.NONE)
+    private boolean finishOnEof = true;
 
     public InputStreamPlus(InputStream in, Consumer<Long> listener) {
         this(
@@ -114,15 +118,22 @@ public class InputStreamPlus extends FilterInputStream {
         if (size > 0) {
             progressSize += size;
             if (this.listener != null) this.listener.progress(progressSize, allSize);
-        } else if (size < 0) {
-            onFinish();
+        } else if (size < 0 && finishOnEof) {
+            finish();
         }
     }
 
     /**
-     * 触发读取完毕
+     * 将完成回调交给调用方，由调用方在传输成功后调用 {@link #finish()}。
      */
-    private void onFinish() {
+    public void deferFinish() {
+        finishOnEof = false;
+    }
+
+    /**
+     * 触发完成回调，重复调用只通知一次。
+     */
+    public void finish() {
         if (this.markFlag > 0) return;
         if (this.finishFlag) return;
         this.finishFlag = true;
