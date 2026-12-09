@@ -12,6 +12,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.net.ftp.FTPClient;
 import org.apache.commons.pool2.BasePooledObjectFactory;
 import org.apache.commons.pool2.PooledObject;
 import org.apache.commons.pool2.impl.DefaultPooledObject;
@@ -72,9 +73,14 @@ public class FtpFileStorageClientFactory implements FileStorageClientFactory<Ftp
     }
 
     @Override
-    public void returnClient(Ftp sftp) {
+    public void returnClient(Ftp client) {
         try {
-            pool.returnObject(sftp);
+            FTPClient ftpClient = client.getClient();
+            if (ftpClient != null && ftpClient.isConnected()) {
+                pool.returnObject(client);
+            } else {
+                pool.invalidateObject(client);
+            }
         } catch (Exception e) {
             throw new FileStorageRuntimeException("归还 FTP Client 失败！", e);
         }
@@ -136,7 +142,10 @@ public class FtpFileStorageClientFactory implements FileStorageClientFactory<Ftp
         @Override
         public void destroyObject(PooledObject<Ftp> p) {
             try {
-                p.getObject().close();
+                Ftp ftp = p.getObject();
+                FTPClient ftpClient = ftp.getClient();
+                // 已断开的客户端不能再发送 QUIT。
+                if (ftpClient != null && ftpClient.isConnected()) ftp.close();
             } catch (Exception e) {
                 throw new FileStorageRuntimeException("销毁 Ftp 对象失败！", e);
             }

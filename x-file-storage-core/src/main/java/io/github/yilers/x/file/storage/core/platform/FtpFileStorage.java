@@ -14,6 +14,8 @@ import io.github.yilers.x.file.storage.core.exception.ExceptionFactory;
 import io.github.yilers.x.file.storage.core.get.*;
 import io.github.yilers.x.file.storage.core.move.MovePretreatment;
 import java.io.ByteArrayInputStream;
+import java.io.Closeable;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Paths;
 import java.util.Arrays;
@@ -234,45 +236,62 @@ public class FtpFileStorage implements FileStorage {
 
     @Override
     public void download(FileInfo fileInfo, Consumer<InputStream> consumer) {
-        Ftp client = getClient();
-        try {
-            client.cd(getAbsolutePath(fileInfo.getBasePath() + fileInfo.getPath()));
-            FTPClient ftpClient = client.getClient();
-            ftpClient.setFileType(FTPClient.BINARY_FILE_TYPE);
-            try (InputStream in = ftpClient.retrieveFileStream(fileInfo.getFilename())) {
-                if (in == null) {
-                    throw ExceptionFactory.download(fileInfo, platform, null);
-                }
-                consumer.accept(in);
-                ftpClient.completePendingCommand();
-            }
-        } catch (Exception e) {
-            throw ExceptionFactory.download(fileInfo, platform, e);
-        } finally {
-            returnClient(client);
-        }
+        downloadFile(fileInfo, fileInfo.getFilename(), consumer, false);
     }
 
     @Override
     public void downloadTh(FileInfo fileInfo, Consumer<InputStream> consumer) {
         Check.downloadThBlankThFilename(platform, fileInfo);
+        downloadFile(fileInfo, fileInfo.getThFilename(), consumer, true);
+    }
 
+    private void downloadFile(FileInfo fileInfo, String filename, Consumer<InputStream> consumer, boolean thumbnail) {
         Ftp client = getClient();
         try {
-            client.cd(getAbsolutePath(fileInfo.getBasePath() + fileInfo.getPath()));
             FTPClient ftpClient = client.getClient();
-            ftpClient.setFileType(FTPClient.BINARY_FILE_TYPE);
-            try (InputStream in = ftpClient.retrieveFileStream(fileInfo.getThFilename())) {
-                if (in == null) {
-                    throw ExceptionFactory.downloadTh(fileInfo, platform, null);
-                }
+            InputStream stream;
+            try {
+                client.cd(getAbsolutePath(fileInfo.getBasePath() + fileInfo.getPath()));
+                ftpClient.setFileType(FTPClient.BINARY_FILE_TYPE);
+                stream = ftpClient.retrieveFileStream(filename);
+            } catch (IOException | RuntimeException e) {
+                disconnect(ftpClient, e);
+                throw e;
+            }
+            if (stream == null) {
+                throw new IOException("FTP 无法打开下载数据流：" + ftpClient.getReplyString());
+            }
+
+            // 资源按声明的逆序关闭，先关闭数据流，再读取传输结果。
+            try (Closeable transfer = () -> completeDownload(ftpClient);
+                    InputStream in = stream) {
                 consumer.accept(in);
-                ftpClient.completePendingCommand();
             }
         } catch (Exception e) {
-            throw ExceptionFactory.downloadTh(fileInfo, platform, e);
+            throw thumbnail
+                    ? ExceptionFactory.downloadTh(fileInfo, platform, e)
+                    : ExceptionFactory.download(fileInfo, platform, e);
         } finally {
             returnClient(client);
+        }
+    }
+
+    private static void completeDownload(FTPClient client) throws IOException {
+        try {
+            if (!client.completePendingCommand()) {
+                throw new IOException("FTP 下载未完成：" + client.getReplyString());
+            }
+        } catch (IOException | RuntimeException e) {
+            disconnect(client, e);
+            throw e;
+        }
+    }
+
+    private static void disconnect(FTPClient client, Exception cause) {
+        try {
+            client.disconnect();
+        } catch (IOException | RuntimeException e) {
+            cause.addSuppressed(e);
         }
     }
 
