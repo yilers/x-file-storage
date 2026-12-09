@@ -107,10 +107,11 @@
         <!--            <artifactId>bce-java-sdk</artifactId>-->
         <!--        </dependency>-->
         <!-- 腾讯云 COS -->
-        <!--        <dependency>-->
-        <!--            <groupId>com.qcloud</groupId>-->
-        <!--            <artifactId>cos_api</artifactId>-->
-        <!--        </dependency>-->
+        <dependency>
+            <groupId>com.qcloud</groupId>
+            <artifactId>cos_api</artifactId>
+            <scope>test</scope>
+        </dependency>
         <!-- 七牛云 Kodo -->
         <!--        <dependency>-->
         <!--            <groupId>com.qiniu</groupId>-->

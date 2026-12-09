@@ -296,7 +296,7 @@ public class RemoteFileInfo {
 
     /**
      * 获取腾讯云 COS 存储平台的文件原始数据，失败返回 null，
-     * 仅在获取文件的返回值中使用
+     * 仅在获取文件的返回值中使用，包含存储桶、对象键和元数据。
      */
     public COSObject getOriginalTencentCosObject() {
         return getOriginal(COSObject.class);

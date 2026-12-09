@@ -6,6 +6,7 @@ import cn.hutool.core.io.file.FileNameUtil;
 import cn.hutool.core.util.StrUtil;
 import com.qcloud.cos.COSClient;
 import com.qcloud.cos.event.ProgressEventType;
+import com.qcloud.cos.exception.CosServiceException;
 import com.qcloud.cos.http.HttpMethodName;
 import com.qcloud.cos.model.*;
 import io.github.yilers.x.file.storage.core.FileInfo;
@@ -24,6 +25,7 @@ import io.github.yilers.x.file.storage.core.upload.*;
 import io.github.yilers.x.file.storage.core.util.Tools;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
+import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
@@ -338,16 +340,14 @@ public class TencentCosFileStorage implements FileStorage {
         String fileKey = getFileKey(new FileInfo(basePath, pre.getPath(), pre.getFilename()));
         COSClient client = getClient();
         try {
-            COSObject file = null;
-            ObjectMetadata metadata;
+            COSObject file;
             try {
-                file = client.getObject(bucketName, fileKey);
-                metadata = file.getObjectMetadata();
+                file = getFileObject(client, fileKey);
             } catch (Exception e) {
                 return null;
-            } finally {
-                IoUtil.close(file);
             }
+            if (file == null) return null;
+            ObjectMetadata metadata = file.getObjectMetadata();
             if (metadata == null) return null;
             RemoteFileInfo info = new RemoteFileInfo();
             info.setPlatform(pre.getPlatform());
@@ -368,6 +368,23 @@ public class TencentCosFileStorage implements FileStorage {
             return info;
         } catch (Exception e) {
             throw ExceptionFactory.getFile(pre, basePath, e);
+        }
+    }
+
+    private COSObject getFileObject(COSClient client, String fileKey) {
+        try {
+            ObjectMetadata metadata = client.getObjectMetadata(bucketName, fileKey);
+            COSObject file = new COSObject();
+            file.setBucketName(bucketName);
+            file.setKey(fileKey);
+            file.setObjectMetadata(metadata);
+            return file;
+        } catch (CosServiceException e) {
+            if (e.getStatusCode() != HttpURLConnection.HTTP_FORBIDDEN) throw e;
+            // 兼容只有 GetObject 权限的现有配置，沿用关闭对象流的查询逻辑。
+            COSObject file = client.getObject(bucketName, fileKey);
+            IoUtil.close(file);
+            return file;
         }
     }
 
