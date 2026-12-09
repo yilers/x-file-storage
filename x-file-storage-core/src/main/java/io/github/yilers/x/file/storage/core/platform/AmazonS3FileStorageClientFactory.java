@@ -7,6 +7,7 @@ import com.amazonaws.client.builder.AwsClientBuilder;
 import com.amazonaws.services.s3.AmazonS3;
 import com.amazonaws.services.s3.AmazonS3ClientBuilder;
 import io.github.yilers.x.file.storage.core.FileStorageProperties.AmazonS3Config;
+import io.github.yilers.x.file.storage.core.exception.Check;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -23,6 +24,9 @@ public class AmazonS3FileStorageClientFactory implements FileStorageClientFactor
     private String secretKey;
     private String region;
     private String endPoint;
+    private Boolean pathStyleAccess;
+    private Boolean chunkedEncoding;
+    private Boolean accelerate;
     private volatile AmazonS3 client;
 
     public AmazonS3FileStorageClientFactory(AmazonS3Config config) {
@@ -31,6 +35,9 @@ public class AmazonS3FileStorageClientFactory implements FileStorageClientFactor
         secretKey = config.getSecretKey();
         region = config.getRegion();
         endPoint = config.getEndPoint();
+        pathStyleAccess = config.getPathStyleAccess();
+        chunkedEncoding = config.getChunkedEncoding();
+        accelerate = config.getAccelerate();
     }
 
     @Override
@@ -38,9 +45,13 @@ public class AmazonS3FileStorageClientFactory implements FileStorageClientFactor
         if (client == null) {
             synchronized (this) {
                 if (client == null) {
+                    Check.s3AddressingOptions(pathStyleAccess, accelerate);
                     AmazonS3ClientBuilder builder = AmazonS3ClientBuilder.standard()
                             .withCredentials(
-                                    new AWSStaticCredentialsProvider(new BasicAWSCredentials(accessKey, secretKey)));
+                                    new AWSStaticCredentialsProvider(new BasicAWSCredentials(accessKey, secretKey)))
+                            .withPathStyleAccessEnabled(pathStyleAccess)
+                            .withChunkedEncodingDisabled(chunkedEncoding == null ? null : !chunkedEncoding)
+                            .withAccelerateModeEnabled(accelerate);
                     if (StrUtil.isNotBlank(endPoint)) {
                         builder.withEndpointConfiguration(new AwsClientBuilder.EndpointConfiguration(endPoint, region));
                     } else if (StrUtil.isNotBlank(region)) {

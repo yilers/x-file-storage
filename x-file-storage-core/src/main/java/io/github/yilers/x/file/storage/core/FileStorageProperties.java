@@ -539,6 +539,21 @@ public class FileStorageProperties {
 
         private String endPoint;
 
+        /**
+         * 是否强制使用路径式寻址。留空采用 SDK 默认策略。
+         */
+        private Boolean pathStyleAccess;
+
+        /**
+         * 是否启用上传的分块编码。留空采用 SDK 默认策略。
+         */
+        private Boolean chunkedEncoding;
+
+        /**
+         * 是否启用 S3 Transfer Acceleration。留空采用 SDK 默认策略。
+         */
+        private Boolean accelerate;
+
         private String bucketName;
 
         /**
@@ -587,6 +602,21 @@ public class FileStorageProperties {
         private String region;
 
         private String endPoint;
+
+        /**
+         * 是否强制使用路径式寻址。留空采用 SDK 默认策略。
+         */
+        private Boolean pathStyleAccess;
+
+        /**
+         * 是否启用上传的分块编码。留空采用 SDK 默认策略。
+         */
+        private Boolean chunkedEncoding;
+
+        /**
+         * 是否启用 S3 Transfer Acceleration。留空采用 SDK 默认策略。
+         */
+        private Boolean accelerate;
 
         /**
          * SDK 请求校验和策略。留空采用 SDK 默认行为，兼容存储可设为 WHEN_REQUIRED。

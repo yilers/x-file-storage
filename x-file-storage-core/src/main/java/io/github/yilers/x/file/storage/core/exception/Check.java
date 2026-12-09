@@ -15,6 +15,11 @@ import io.github.yilers.x.file.storage.core.upload.InitiateMultipartUploadPretre
  * 用于检查条件并抛出对应异常，主要用于存储平台的实现类中
  */
 public class Check {
+    public static void s3AddressingOptions(Boolean pathStyleAccess, Boolean accelerate) {
+        if (Boolean.TRUE.equals(pathStyleAccess) && Boolean.TRUE.equals(accelerate)) {
+            throw new IllegalArgumentException("S3 的 path-style-access 与 accelerate 不能同时开启");
+        }
+    }
 
     /**
      * 上传文件时，检查是否传入 ACL，如果传入则按要求抛出异常

@@ -2,6 +2,7 @@ package io.github.yilers.x.file.storage.core.platform;
 
 import cn.hutool.core.util.StrUtil;
 import io.github.yilers.x.file.storage.core.FileStorageProperties.AmazonS3V2Config;
+import io.github.yilers.x.file.storage.core.exception.Check;
 import java.net.URI;
 import java.util.Locale;
 import lombok.*;
@@ -11,6 +12,7 @@ import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3ClientBuilder;
+import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 /**
@@ -30,6 +32,9 @@ public class AmazonS3V2FileStorageClientFactory
     private String secretKey;
     private String region;
     private String endPoint;
+    private Boolean pathStyleAccess;
+    private Boolean chunkedEncoding;
+    private Boolean accelerate;
     private String requestChecksumCalculation;
     private volatile AmazonS3V2Client client;
 
@@ -39,6 +44,9 @@ public class AmazonS3V2FileStorageClientFactory
         secretKey = config.getSecretKey();
         region = config.getRegion();
         endPoint = config.getEndPoint();
+        pathStyleAccess = config.getPathStyleAccess();
+        chunkedEncoding = config.getChunkedEncoding();
+        accelerate = config.getAccelerate();
         requestChecksumCalculation = config.getRequestChecksumCalculation();
     }
 
@@ -48,6 +56,9 @@ public class AmazonS3V2FileStorageClientFactory
             synchronized (this) {
                 if (client == null) {
                     AmazonS3V2Client configured = new AmazonS3V2Client(accessKey, secretKey, region, endPoint);
+                    configured.setPathStyleAccess(pathStyleAccess);
+                    configured.setChunkedEncoding(chunkedEncoding);
+                    configured.setAccelerate(accelerate);
                     configured.setRequestChecksumCalculation(requestChecksumCalculation);
                     client = configured;
                 }
@@ -71,6 +82,9 @@ public class AmazonS3V2FileStorageClientFactory
         private String secretKey;
         private String region;
         private String endPoint;
+        private Boolean pathStyleAccess;
+        private Boolean chunkedEncoding;
+        private Boolean accelerate;
         private String requestChecksumCalculation;
         private volatile S3Client client;
         private volatile S3Presigner presigner;
@@ -90,6 +104,8 @@ public class AmazonS3V2FileStorageClientFactory
                                 .credentialsProvider(StaticCredentialsProvider.create(
                                         AwsBasicCredentials.create(accessKey, secretKey)))
                                 .region(Region.of(region));
+                        if (hasS3Options())
+                            builder.serviceConfiguration(s3Configuration().build());
                         if (StrUtil.isNotBlank(endPoint)) {
                             builder.endpointOverride(URI.create(endPoint));
                         }
@@ -112,6 +128,12 @@ public class AmazonS3V2FileStorageClientFactory
                                 .credentialsProvider(StaticCredentialsProvider.create(
                                         AwsBasicCredentials.create(accessKey, secretKey)))
                                 .region(Region.of(region));
+                        if (hasS3Options()) {
+                            // 自定义 S3Configuration 时保留预签名下载 URL 的浏览器兼容性。
+                            builder.serviceConfiguration(s3Configuration()
+                                    .checksumValidationEnabled(false)
+                                    .build());
+                        }
                         if (StrUtil.isNotBlank(endPoint)) {
                             builder.endpointOverride(URI.create(endPoint));
                         }
@@ -120,6 +142,18 @@ public class AmazonS3V2FileStorageClientFactory
                 }
             }
             return presigner;
+        }
+
+        private boolean hasS3Options() {
+            return pathStyleAccess != null || chunkedEncoding != null || accelerate != null;
+        }
+
+        private S3Configuration.Builder s3Configuration() {
+            Check.s3AddressingOptions(pathStyleAccess, accelerate);
+            return S3Configuration.builder()
+                    .pathStyleAccessEnabled(pathStyleAccess)
+                    .chunkedEncodingEnabled(chunkedEncoding)
+                    .accelerateModeEnabled(accelerate);
         }
 
         @Override
