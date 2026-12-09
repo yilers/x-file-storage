@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.util.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 import org.apache.commons.pool2.impl.GenericObjectPoolConfig;
 
@@ -1187,6 +1188,12 @@ public class FileStorageProperties {
          * 超时时间
          */
         private Integer timeout;
+
+        /**
+         * 服务端 AuthUrl 自定义鉴权令牌，作为 Auth-Token 请求头发送。
+         */
+        @ToString.Exclude
+        private String authToken;
 
         /**
          * domain
