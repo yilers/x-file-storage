@@ -1,12 +1,16 @@
 package io.github.yilers.x.file.storage.core.platform;
 
+import cn.hutool.core.util.StrUtil;
 import com.aliyun.oss.ClientBuilderConfiguration;
 import com.aliyun.oss.OSS;
 import com.aliyun.oss.OSSClientBuilder;
+import com.aliyun.oss.common.auth.DefaultCredentialProvider;
+import com.aliyun.oss.common.comm.SignVersion;
 import io.github.yilers.x.file.storage.core.FileStorageProperties.AliyunOssConfig;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
+import java.util.Locale;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -22,6 +26,8 @@ public class AliyunOssFileStorageClientFactory implements FileStorageClientFacto
     private String accessKey;
     private String secretKey;
     private String endPoint;
+    private String signatureVersion;
+    private String region;
     private boolean supportCname;
     private volatile Client client;
 
@@ -30,6 +36,8 @@ public class AliyunOssFileStorageClientFactory implements FileStorageClientFacto
         accessKey = config.getAccessKey();
         secretKey = config.getSecretKey();
         endPoint = config.getEndPoint();
+        signatureVersion = config.getSignatureVersion();
+        region = config.getRegion();
         supportCname = config.isSupportCname();
     }
 
@@ -40,15 +48,39 @@ public class AliyunOssFileStorageClientFactory implements FileStorageClientFacto
             synchronized (this) {
                 current = client;
                 if (current == null) {
-                    ClientBuilderConfiguration clientConfiguration = new ClientBuilderConfiguration();
-                    clientConfiguration.setSupportCname(supportCname);
-                    current = new Client(
-                            new OSSClientBuilder().build(endPoint, accessKey, secretKey, clientConfiguration));
+                    current = new Client(createClient());
                     client = current;
                 }
             }
         }
         return current.proxy;
+    }
+
+    private OSS createClient() {
+        SignVersion version = SignVersion.V1;
+        if (StrUtil.isNotBlank(signatureVersion)) {
+            try {
+                version = SignVersion.valueOf(signatureVersion.trim().toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("阿里云 OSS signature-version 必须是 V1、V2 或 V4", e);
+            }
+        }
+
+        ClientBuilderConfiguration configuration = new ClientBuilderConfiguration();
+        configuration.setSupportCname(supportCname);
+        configuration.setSignatureVersion(version);
+        if (version != SignVersion.V4) {
+            return new OSSClientBuilder().build(endPoint, accessKey, secretKey, configuration);
+        }
+        if (StrUtil.isBlank(region)) {
+            throw new IllegalArgumentException("阿里云 OSS 使用 V4 签名时必须配置 region");
+        }
+        return OSSClientBuilder.create()
+                .endpoint(endPoint)
+                .region(region.trim())
+                .credentialsProvider(new DefaultCredentialProvider(accessKey, secretKey))
+                .clientConfiguration(configuration)
+                .build();
     }
 
     public synchronized void setClient(OSS client) {

@@ -285,6 +285,16 @@ public class FileStorageProperties {
         private String endPoint;
 
         /**
+         * OSS 签名版本，支持 V1、V2 和 V4。留空沿用 V1。
+         */
+        private String signatureVersion;
+
+        /**
+         * Bucket 所在地域，例如 cn-hangzhou。使用 V4 签名时必填。
+         */
+        private String region;
+
+        /**
          * 是否使用绑定到 Bucket 的自定义域名作为 Endpoint
          */
         private boolean supportCname;
