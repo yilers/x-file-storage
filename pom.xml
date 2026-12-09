@@ -484,6 +484,12 @@
             </modules>
         </profile>
         <profile>
+            <id>test-boot4</id>
+            <modules>
+                <module>x-file-storage-tests/x-file-storage-springboot4-test</module>
+            </modules>
+        </profile>
+        <profile>
             <id>release</id>
             <build>
                 <plugins>

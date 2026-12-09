@@ -13,6 +13,8 @@
 
 [社区版更新记录](docs/社区版更新记录.md)
 
+[Spring Boot 4 示例与兼容性测试](x-file-storage-tests/x-file-storage-springboot4-test/README.md)
+
 -------
 
 ### 📚简介
