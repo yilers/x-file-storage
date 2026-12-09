@@ -6,6 +6,7 @@ import cn.hutool.extra.ftp.FtpException;
 import cn.hutool.extra.ftp.FtpMode;
 import io.github.yilers.x.file.storage.core.FileStorageProperties.FtpConfig;
 import io.github.yilers.x.file.storage.core.exception.FileStorageRuntimeException;
+import java.io.IOException;
 import java.nio.charset.Charset;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -38,6 +39,7 @@ public class FtpFileStorageClientFactory implements FileStorageClientFactory<Ftp
     private String serverLanguageCode;
     private String systemKey;
     private Boolean isActive;
+    private boolean relativeStoragePath;
     private GenericObjectPoolConfig<Ftp> poolConfig;
     private volatile GenericObjectPool<Ftp> pool;
 
@@ -53,6 +55,7 @@ public class FtpFileStorageClientFactory implements FileStorageClientFactory<Ftp
         serverLanguageCode = config.getServerLanguageCode();
         systemKey = config.getSystemKey();
         isActive = config.getIsActive();
+        relativeStoragePath = !StrUtil.startWith(config.getStoragePath(), "/");
         poolConfig = config.getPool().toGenericObjectPoolConfig();
     }
 
@@ -125,7 +128,22 @@ public class FtpFileStorageClientFactory implements FileStorageClientFactory<Ftp
 
         @Override
         public PooledObject<Ftp> wrap(Ftp sftp) {
-            return new DefaultPooledObject<>(sftp);
+            return new PooledFtp(sftp);
+        }
+
+        @Override
+        public void activateObject(PooledObject<Ftp> p) throws IOException {
+            if (!factory.relativeStoragePath) return;
+            PooledFtp pooled = (PooledFtp) p;
+            Ftp ftp = pooled.getObject();
+            if (pooled.loginDirectory == null) {
+                String loginDirectory = ftp.pwd();
+                if (StrUtil.isBlank(loginDirectory)) throw new IOException("FTP 无法获取登录目录");
+                pooled.loginDirectory = loginDirectory;
+            } else if (!ftp.cd(pooled.loginDirectory)) {
+                // 恢复失败时让连接池淘汰该连接，避免相对路径落到上一次的工作目录。
+                throw new IOException("FTP 无法恢复到登录目录：" + pooled.loginDirectory);
+            }
         }
 
         @Override
@@ -148,6 +166,14 @@ public class FtpFileStorageClientFactory implements FileStorageClientFactory<Ftp
                 if (ftpClient != null && ftpClient.isConnected()) ftp.close();
             } catch (Exception e) {
                 throw new FileStorageRuntimeException("销毁 Ftp 对象失败！", e);
+            }
+        }
+
+        private static class PooledFtp extends DefaultPooledObject<Ftp> {
+            private String loginDirectory;
+
+            private PooledFtp(Ftp ftp) {
+                super(ftp);
             }
         }
     }

@@ -27,6 +27,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.apache.commons.net.ftp.FTPClient;
 import org.apache.commons.net.ftp.FTPFile;
+import org.apache.commons.net.ftp.FTPReply;
 
 /**
  * FTP 存储
@@ -69,7 +70,7 @@ public class FtpFileStorage implements FileStorage {
     }
 
     /**
-     * 获取远程绝对路径
+     * 获取 FTP 路径。若存储路径为相对路径，则以登录目录为基准。
      */
     public String getAbsolutePath(String path) {
         return storagePath + path;
@@ -84,30 +85,69 @@ public class FtpFileStorage implements FileStorage {
         Check.uploadNotSupportMetadata(platform, fileInfo, pre);
 
         Ftp client = getClient();
+        FTPClient ftpClient = client.getClient();
+        boolean mainFileStored = false;
         try (InputStreamPlus in = pre.getInputStreamPlus()) {
-            client.upload(getAbsolutePath(basePath + fileInfo.getPath()), fileInfo.getFilename(), in);
+            if (!ftpClient.setFileType(FTPClient.BINARY_FILE_TYPE)) {
+                throw new IOException("FTP 无法设置二进制传输模式：" + ftpClient.getReplyString());
+            }
+            enterUploadDirectory(ftpClient, getAbsolutePath(basePath + fileInfo.getPath()));
+            storeFile(ftpClient, fileInfo.getFilename(), in);
+            mainFileStored = true;
             if (fileInfo.getSize() == null) fileInfo.setSize(in.getProgressSize());
 
             byte[] thumbnailBytes = pre.getThumbnailBytes();
             if (thumbnailBytes != null) { // 上传缩略图
                 String newThFileKey = getThFileKey(fileInfo);
                 fileInfo.setThUrl(domain + newThFileKey);
-                client.upload(
-                        getAbsolutePath(basePath + fileInfo.getPath()),
-                        fileInfo.getThFilename(),
-                        new ByteArrayInputStream(thumbnailBytes));
+                storeFile(ftpClient, fileInfo.getThFilename(), new ByteArrayInputStream(thumbnailBytes));
             }
 
             return true;
         } catch (Exception e) {
-            try {
-                client.delFile(getAbsolutePath(newFileKey));
-            } catch (Exception ignored) {
+            // 主文件上传未确认成功时，目标位置可能仍保留着已有文件。
+            if (mainFileStored && ftpClient.isConnected()) {
+                try {
+                    ftpClient.deleteFile(fileInfo.getFilename());
+                } catch (Exception cleanupFailure) {
+                    if (cleanupFailure != e) e.addSuppressed(cleanupFailure);
+                }
             }
             throw ExceptionFactory.upload(fileInfo, platform, e);
         } finally {
             returnClient(client);
         }
+    }
+
+    private static void enterUploadDirectory(FTPClient client, String directory) throws IOException {
+        if (StrUtil.isBlank(directory) || client.changeWorkingDirectory(directory)) return;
+        if ((directory.startsWith("/") || directory.startsWith("\\")) && !client.changeWorkingDirectory("/")) {
+            throw new IOException("FTP 无法进入根目录：" + client.getReplyString());
+        }
+
+        for (String segment : directory.split("[\\\\/]+")) {
+            if (segment.isEmpty() || client.changeWorkingDirectory(segment)) continue;
+            client.makeDirectory(segment);
+            // MKD 可能因另一条连接先创建了该目录而失败，以再次 CWD 的结果为准。
+            if (!client.changeWorkingDirectory(segment)) {
+                throw new IOException("FTP 无法进入上传目录 " + directory + "，子目录 " + segment + "：" + client.getReplyString());
+            }
+        }
+    }
+
+    private static void storeFile(FTPClient client, String filename, InputStream stream) throws IOException {
+        boolean stored;
+        try {
+            stored = client.storeFile(filename, stream);
+        } catch (IOException e) {
+            disconnect(client, e);
+            throw e;
+        }
+        if (stored) return;
+
+        IOException failure = new IOException("FTP 上传失败 " + filename + "：" + client.getReplyString());
+        if (client.getReplyCode() == FTPReply.TRANSFER_ABORTED) disconnect(client, failure);
+        throw failure;
     }
 
     @Override
