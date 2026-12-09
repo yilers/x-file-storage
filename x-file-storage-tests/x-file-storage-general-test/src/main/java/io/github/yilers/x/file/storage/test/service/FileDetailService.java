@@ -96,6 +96,7 @@ public class FileDetailService extends ServiceImpl<FileDetailMapper, FileDetail>
      * 将 FileInfo 转为 FileDetail
      */
     public FileDetail toFileDetail(FileInfo info) throws JsonProcessingException {
+        if (info == null) throw new IllegalArgumentException("文件信息不能为空");
         FileDetail detail = BeanUtil.copyProperties(
                 info, FileDetail.class, "metadata", "userMetadata", "thMetadata", "thUserMetadata", "attr", "hashInfo");
 
@@ -115,6 +116,7 @@ public class FileDetailService extends ServiceImpl<FileDetailMapper, FileDetail>
      * 将 FileDetail 转为 FileInfo
      */
     public FileInfo toFileInfo(FileDetail detail) throws JsonProcessingException {
+        if (detail == null) return null;
         FileInfo info = BeanUtil.copyProperties(
                 detail, FileInfo.class, "metadata", "userMetadata", "thMetadata", "thUserMetadata", "attr", "hashInfo");
 
