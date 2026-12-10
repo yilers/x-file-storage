@@ -5,7 +5,7 @@
 ## 3.0.0
 
 - 开始维护于 2026-12-08（北京时间），基于 Dromara X File Storage 2.3.0。 [社区版起始提交](https://github.com/yilers/x-file-storage/commit/f08c660) · [上游 2.3.0](https://github.com/dromara/x-file-storage/releases/tag/2.3.0)
-- 已切换至正式版本号 `3.0.0`，等待 Maven Central 发布。
+- `3.0.0` 已于 2026-12-10 提交 Maven Central 正式发布，制品将在仓库同步后可下载。 [GitHub Release](https://github.com/yilers/x-file-storage/releases/tag/v3.0.0)
 
 ### 迁移与兼容性
 
