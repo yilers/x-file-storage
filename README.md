@@ -7,13 +7,13 @@
 - 将 Maven `groupId` 从 `org.dromara.x-file-storage` 改为 `io.github.yilers`，模块的 `artifactId` 沿用原名。
 - 将应用中的 `org.dromara.x.file.storage` import 和类名字符串更新为 `io.github.yilers.x.file.storage`。
 - 继续使用 `dromara.x-file-storage` 配置前缀和原有配置项。升级时移除依赖树中的旧坐标，避免同一应用装配两套存储服务。
-- 当前示例使用开发版本 `3.0.0-SNAPSHOT`，从源码执行 `./mvnw install` 后可在使用同一本地 Maven 仓库的项目中引用。
+- 当前示例使用 `3.0.0`。Maven Central 发布完成前，可从源码执行 `bash ./mvnw install`，然后在使用同一本地 Maven 仓库的项目中引用。
 
 [社区维护仓库](https://github.com/yilers/x-file-storage) · [问题反馈](https://github.com/yilers/x-file-storage/issues) · [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)
 
-[社区版更新记录](docs/社区版更新记录.md)
+[版本更新记录](CHANGELOG.md) · [上游问题处理与验证明细](docs/社区版更新记录.md)
 
-[Spring Boot 4 示例与兼容性测试](x-file-storage-tests/x-file-storage-springboot4-test/README.md)
+[Spring Boot 4 示例](x-file-storage-tests/x-file-storage-springboot4-test/README.md) · [兼容性测试报告](x-file-storage-tests/x-file-storage-springboot4-test/TEST-REPORT.md)
 
 -------
 
@@ -77,7 +77,7 @@ GitCode：https://gitcode.com/dromara/x-file-storage
 <dependency>
     <groupId>io.github.yilers</groupId>
     <artifactId>x-file-storage-spring</artifactId>
-    <version>3.0.0-SNAPSHOT</version>
+    <version>3.0.0</version>
 </dependency>
 <!-- 引入 阿里云 OSS SDK，如果使用其它存储平台，就引入对应的 SDK  -->
 <dependency>

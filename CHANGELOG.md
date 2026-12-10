@@ -1,0 +1,32 @@
+# 更新记录
+
+后续版本按维护时间顺序追加到本文末尾。
+
+## 3.0.0
+
+- 开始维护于 2026-12-08（北京时间），基于 Dromara X File Storage 2.3.0。 [社区版起始提交](https://github.com/yilers/x-file-storage/commit/f08c660) · [上游 2.3.0](https://github.com/dromara/x-file-storage/releases/tag/2.3.0)
+- 已切换至正式版本号 `3.0.0`，等待 Maven Central 发布。
+
+### 迁移与兼容性
+
+- Maven `groupId` 迁移到 `io.github.yilers`，Java 包名迁移到 `io.github.yilers.x.file.storage`。各模块的 `artifactId` 和配置前缀 `dromara.x-file-storage` 沿用原名。 [迁移说明](README.md#从上游-230-迁移)
+- Core 保持 Java 8 字节码目标。新增 Spring Boot 4 独立示例，使用 `test-boot4` profile 构建。 [Boot 4 示例](x-file-storage-tests/x-file-storage-springboot4-test/README.md)
+- 文件附加属性改用 `Map<String, Object>`，保留现有 JSON 结构。使用 Hutool `Dict` 专有方法的调用方需要修改代码并重新编译。 [GitHub #359](https://github.com/dromara/x-file-storage/issues/359)
+- 更新 Java 8 兼容的公共依赖和存储 SDK。Spring 模块改为直接依赖 Spring MVC 和自动配置，避免传递引入嵌入式 Tomcat。MinIO 8.6.0 使用 `okhttp-jvm`，旧版 Spring Boot 可能需要对齐 Kotlin 标准库。 [依赖变更](docs/社区版更新记录.md#依赖变更) · [MinIO 依赖实测](docs/快速入门.md#spring-boot-依赖实测)
+
+### 存储与上传修复
+
+- 修复 Servlet multipart 上传内容和 MD5 不一致、带引号的 boundary 无法解析，以及 Jetty 请求清理导致本地上传文件消失的问题。 [GitHub #337](https://github.com/dromara/x-file-storage/issues/337) · [社区版 #1](https://github.com/yilers/x-file-storage/issues/1) · [Gitee IDFAJX](https://gitee.com/dromara/x-file-storage/issues/IDFAJX)
+- 修复 FTP 在错误目录误判同名文件、下载收尾失败、上传目录解析及连接复用异常。限制本地与 WebDAV 删除操作，避免误删目录。 [GitHub #361](https://github.com/dromara/x-file-storage/issues/361) · [Gitee PR #60](https://gitee.com/dromara/x-file-storage/pulls/60) · [GitHub #342](https://github.com/dromara/x-file-storage/issues/342)
+- 完成分片上传时补写缺失的大小与类型。修复 MinIO 普通上传成功时缺少完成回调，以及 MyBatis 示例查询记录不存在时的空指针。 [Gitee PR #59](https://gitee.com/dromara/x-file-storage/pulls/59) · [Gitee IBJ4UF](https://gitee.com/dromara/x-file-storage/issues/IBJ4UF) · [Gitee PR #55](https://gitee.com/dromara/x-file-storage/pulls/55)
+- 阿里云 OSS 增加 CNAME 预签名和 V1、V2、V4 签名配置，旧配置默认使用 V1。修复 OSS 连接池关闭后的客户端恢复，并改善 COS 元数据查询的连接回收。 [GitHub #293](https://github.com/dromara/x-file-storage/issues/293) · [GitHub #331](https://github.com/dromara/x-file-storage/issues/331) · [Gitee IBM6QM](https://gitee.com/dromara/x-file-storage/issues/IBM6QM) · [社区版 #2](https://github.com/yilers/x-file-storage/issues/2)
+- 同步 S3 的寻址和传输选项，为 S3 V2 补充请求校验和配置。同步 go-fastdfs 自定义鉴权。 [Gitee IAMUIV](https://gitee.com/dromara/x-file-storage/issues/IAMUIV) · [GitHub #338](https://github.com/dromara/x-file-storage/issues/338) · [GitHub #333](https://github.com/dromara/x-file-storage/issues/333)
+- 补充 RustFS、七牛云 Kodo 预签名上传、独立 Spring MVC 接入、MP4 在线播放和 Nginx 403 排查。 [GitHub 已处理问题](docs/社区版更新记录.md#github-已处理) · [Gitee 已处理问题](docs/社区版更新记录.md#gitee-已处理)
+
+### 验证与发布
+
+- 核心回归共 62 项通过。独立项目引用 `3.0.0` 候选制品，Java 8 通过 Core 本地与 MinIO 测试，Spring Boot `2.7.18`、`3.5.8`、`4.1.0` 通过 multipart、本地存储、静态访问和 MinIO 测试。Boot 2.7.18 的 MinIO 测试将 Kotlin 标准库对齐到 `2.2.0`。 [构建与接入实测](docs/社区版更新记录.md#兼容性与构建验证)
+- 2026-12-10 使用 Maven 3.9.9 和 Java 17 生成本地签名发布包。核对父 POM、Core、Spring、Solon 四个坐标，并使用公开密钥验证 13 个签名和 52 个校验和。 [预检明细](docs/社区版更新记录.md#兼容性与构建验证)
+- 新增 Maven Central 发布脚本，自动读取根 POM 的 `revision`，运行前需将其设为正式版本。`bin/deploy-central.sh` 默认签名并生成本地包 `target/central-publishing/central-bundle.zip`。`bin/deploy-central.sh --stage` 使用 Maven settings 中 id 为 `central` 的凭据上传到 Portal，发布由维护者在 Portal 确认。 [脚本](bin/deploy-central.sh)
+- 若 Maven 配置放在其他位置，运行脚本时通过 `MAVEN_SETTINGS` 指定路径。对于将签名配置放在 Maven `central` profile 的环境，运行时设置 `MAVEN_ARGS=-Pcentral`。也可以用 `MAVEN_BIN` 和 `GPG_KEYNAME` 选择本地 Maven 和签名密钥。
+- 上游问题的处理方式、验收结果和待办分平台记录。 [GitHub 待处理](docs/社区版更新记录.md#github-待处理) · [Gitee 待处理](docs/社区版更新记录.md#gitee-待处理)

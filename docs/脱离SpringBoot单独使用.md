@@ -8,7 +8,7 @@
 <dependency>
     <groupId>io.github.yilers</groupId>
     <artifactId>x-file-storage-core</artifactId>
-    <version>3.0.0-SNAPSHOT</version>
+    <version>3.0.0</version>
 </dependency>
 ```
 
@@ -49,7 +49,7 @@ System.out.println(fileInfo);
 <dependency>
     <groupId>io.github.yilers</groupId>
     <artifactId>x-file-storage-spring</artifactId>
-    <version>3.0.0-SNAPSHOT</version>
+    <version>3.0.0</version>
 </dependency>
 ```
 
