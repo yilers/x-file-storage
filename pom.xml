@@ -21,6 +21,7 @@
     <developers>
         <developer>
             <id>yilers</id>
+            <email>yilers95@gmail.com</email>
             <url>https://github.com/yilers</url>
             <roles>
                 <role>Maintainer</role>
@@ -98,7 +99,7 @@
     </scm>
 
     <properties>
-        <revision>3.0.0-SNAPSHOT</revision>
+        <revision>3.0.0</revision>
         <!--region Maven Base-->
         <maven.version>3.9.9</maven.version>
         <java.version>8</java.version>
@@ -148,8 +149,8 @@
         <sorter-maven-plugin.version>1.0.1</sorter-maven-plugin.version>
         <maven-source-plugin.version>3.2.1</maven-source-plugin.version>
         <maven-javadoc-plugin.version>3.6.0</maven-javadoc-plugin.version>
-        <maven-gpg-plugin.version>1.6</maven-gpg-plugin.version>
-        <central-publishing-maven-plugin.version>0.7.0</central-publishing-maven-plugin.version>
+        <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
+        <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
         <flatten-maven-plugin.version>1.5.0</flatten-maven-plugin.version>
         <maven-enforcer-plugin.version>3.3.0</maven-enforcer-plugin.version>
         <maven-resources-plugin.version>3.3.1</maven-resources-plugin.version>
@@ -491,6 +492,10 @@
         </profile>
         <profile>
             <id>release</id>
+            <properties>
+                <!-- The release build only stages a local bundle unless upload is explicitly enabled. -->
+                <central.skip-upload>true</central.skip-upload>
+            </properties>
             <build>
                 <plugins>
                     <!-- Source -->
@@ -546,8 +551,9 @@
                         <version>${central-publishing-maven-plugin.version}</version>
                         <extensions>true</extensions>
                         <configuration>
-                            <publishingServerId>oss</publishingServerId>
-                            <autoPublish>true</autoPublish>
+                            <publishingServerId>central</publishingServerId>
+                            <autoPublish>false</autoPublish>
+                            <skipUpload>${central.skip-upload}</skipUpload>
                         </configuration>
                     </plugin>
                 </plugins>

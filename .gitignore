@@ -25,6 +25,9 @@ hs_err_pid*
 # maven ignore
 target/
 bin/
+!/bin/
+/bin/*
+!/bin/deploy-central.sh
 .sts4-cache/
 *.versionsBackup
 pom.xml.tag
