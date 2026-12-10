@@ -74,6 +74,40 @@ info("生成访问预签名 URL 结果：{}",downloadResult);
 byte[] downloadBytes = HttpUtil.downloadBytes(downloadResult.getUrl());
 ```
 
+### 在线播放 MP4
+
+在支持覆盖下载响应头的存储平台上，可以生成用于播放器的 GET 预签名 URL。以下以 MinIO 适配器为例，设置 `Content-Type: video/mp4`，并用 `Content-Disposition: inline` 让浏览器直接打开链接时优先展示内容。上传视频时也可以直接把对象的内容类型设为 `video/mp4`。 [Content-Disposition 说明](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Disposition)
+
+```java
+GeneratePresignedUrlResult playback = fileStorageService
+        .generatePresignedUrl()
+        .setPlatform(fileInfo.getPlatform())
+        .setPath(fileInfo.getPath())
+        .setFilename(fileInfo.getFilename())
+        .setMethod(Constant.GeneratePresignedUrl.Method.GET)
+        .setExpiration(DateUtil.offsetMinute(new Date(), 10))
+        .putResponseHeaders(Constant.Metadata.CONTENT_TYPE, "video/mp4")
+        .putResponseHeaders(Constant.Metadata.CONTENT_DISPOSITION, "inline")
+        .generatePresignedUrl();
+```
+
+服务端将 `playback.getUrl()` 返回给前端。Vue 异步取得地址后，将它赋给绑定到 `<video>` 的 `videoUrl`。如果已有模板绑定的是子元素 `<source>` 的 `src`，更新 URL 后，在 DOM 更新完成时调用视频元素的 `load()`，让浏览器重新选择媒体资源。 [HTMLMediaElement.load()](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/load)
+
+```html
+<video v-if="videoUrl" :src="videoUrl" controls preload="metadata"></video>
+```
+
+播放或拖动进度失败时，把 `PRESIGNED_URL` 设为服务端返回的完整地址，用 GET 检查字节范围响应。
+
+```sh
+curl --silent --show-error --dump-header - --output /dev/null \
+  --header 'Range: bytes=0-1023' "$PRESIGNED_URL"
+```
+
+- 返回 `206 Partial Content` 时，检查 `Content-Range` 是否为 `bytes 0-1023/文件总字节数`，以及 `Content-Type` 是否为 `video/mp4`。
+- 返回 `200 OK` 时，检查存储端或中间代理是否处理了 `Range`。忽略该请求头时，服务端会返回整个文件。
+- 返回 `403` 时，检查 URL 是否过期，以及签名时的地址和查询参数是否被改动。需要变更响应头时，在服务端修改配置并重新签名。 [HTTP Range 请求](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Range_requests)
+
 ### 上传
 
 生成上传 URL 给客户端，从而实现客户端直传文件，不经过后台，目前这种方式不支持附带缩略图，将在后续版本提供追加缩略图功能，也不支持设置 `ACL`，可以上传后通过后台设置 `ACL`
