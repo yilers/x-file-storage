@@ -1,5 +1,6 @@
 package io.github.yilers.x.file.storage.core.platform;
 
+import cn.hutool.core.io.IORuntimeException;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.extra.ftp.Ftp;
 import cn.hutool.extra.ftp.FtpException;
@@ -149,9 +150,9 @@ public class FtpFileStorageClientFactory implements FileStorageClientFactory<Ftp
         @Override
         public boolean validateObject(PooledObject<Ftp> p) {
             try {
-                p.getObject().cd(StrUtil.DOT);
-                return true;
-            } catch (FtpException e) {
+                // PWD 必须返回有效的目录，避免仅凭成功应答放行状态异常的控制连接。
+                return StrUtil.isNotBlank(p.getObject().pwd());
+            } catch (FtpException | IORuntimeException e) {
                 log.warn("验证 Ftp 对象失败", e);
                 return false;
             }

@@ -1,17 +1,22 @@
 package io.github.yilers.x.file.storage.test;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import cn.hutool.core.io.IORuntimeException;
 import cn.hutool.extra.ftp.Ftp;
 import io.github.yilers.x.file.storage.core.FileInfo;
 import io.github.yilers.x.file.storage.core.FileStorageProperties;
@@ -23,8 +28,11 @@ import io.github.yilers.x.file.storage.core.platform.FileStorageClientFactory;
 import io.github.yilers.x.file.storage.core.platform.FtpFileStorage;
 import io.github.yilers.x.file.storage.core.platform.FtpFileStorageClientFactory;
 import io.github.yilers.x.file.storage.core.platform.FtpFileStorageClientFactory.FtpPooledObjectFactory;
+import java.io.IOException;
 import org.apache.commons.net.ftp.FTPClient;
 import org.apache.commons.pool2.PooledObject;
+import org.apache.commons.pool2.impl.GenericObjectPool;
+import org.apache.commons.pool2.impl.GenericObjectPoolConfig;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
@@ -110,6 +118,40 @@ class FtpFileStorageUploadTest {
         InOrder order = inOrder(client);
         order.verify(client).pwd();
         order.verify(client).cd("/home");
+    }
+
+    @Test
+    void replacesAnIdleConnectionThatNoLongerReturnsItsWorkingDirectory() throws Exception {
+        FtpFileStorageClientFactory clientFactory = new FtpFileStorageClientFactory(new FtpConfig());
+        FtpPooledObjectFactory factory = spy(new FtpPooledObjectFactory(clientFactory));
+        Ftp replacement = mock(Ftp.class);
+        doReturn(client, replacement).when(factory).create();
+        when(ftp.isConnected()).thenReturn(true);
+        when(client.cd(".")).thenReturn(true);
+        when(client.pwd()).thenReturn("/", (String) null);
+        when(replacement.pwd()).thenReturn("/");
+
+        GenericObjectPoolConfig<Ftp> config = new GenericObjectPoolConfig<>();
+        config.setMaxTotal(1);
+        config.setTestOnBorrow(true);
+        try (GenericObjectPool<Ftp> pool = new GenericObjectPool<>(factory, config)) {
+            assertSame(client, pool.borrowObject());
+            pool.returnObject(client);
+
+            assertSame(replacement, pool.borrowObject());
+            verify(client).close();
+            pool.returnObject(replacement);
+            assertSame(replacement, pool.borrowObject());
+            pool.returnObject(replacement);
+        }
+    }
+
+    @Test
+    void rejectsAConnectionWhenTheWorkingDirectoryCommandFails() {
+        FtpPooledObjectFactory factory = new FtpPooledObjectFactory(new FtpFileStorageClientFactory(new FtpConfig()));
+        when(client.pwd()).thenThrow(new IORuntimeException(new IOException("FTP control connection timed out")));
+
+        assertFalse(factory.validateObject(factory.wrap(client)));
     }
 
     private FileInfo upload(String path) {
