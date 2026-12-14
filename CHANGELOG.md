@@ -30,3 +30,7 @@
 - 新增 Maven Central 发布脚本，自动读取根 POM 的 `revision`，运行前需将其设为正式版本。`bin/deploy-central.sh` 默认签名并生成本地包 `target/central-publishing/central-bundle.zip`。`bin/deploy-central.sh --stage` 使用 Maven settings 中 id 为 `central` 的凭据上传到 Portal，发布由维护者在 Portal 确认。 [脚本](bin/deploy-central.sh)
 - 若 Maven 配置放在其他位置，运行脚本时通过 `MAVEN_SETTINGS` 指定路径。对于将签名配置放在 Maven `central` profile 的环境，运行时设置 `MAVEN_ARGS=-Pcentral`。也可以用 `MAVEN_BIN` 和 `GPG_KEYNAME` 选择本地 Maven 和签名密钥。
 - 上游问题的处理方式、验收结果和待办分平台记录。 [GitHub 待处理](docs/社区版更新记录.md#github-待处理) · [Gitee 待处理](docs/社区版更新记录.md#gitee-待处理)
+
+## 3.0.1（未发布）
+
+- 2026-12-14 修复宿主扫描 `io.github.yilers` 时缺少 `SpringFileStorageProperties` 导致的启动失败。仅引入 Spring 模块时不初始化存储服务，添加 `@EnableFileStorage` 后优先使用宿主提供的 Bean。 [社区版 #3](https://github.com/yilers/x-file-storage/issues/3)
