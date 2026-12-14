@@ -1,43 +1,17 @@
 package io.github.yilers.x.file.storage.core.get;
 
 import cn.hutool.core.map.MapProxy;
-import com.aliyun.oss.model.OSSObject;
-import com.aliyun.oss.model.OSSObjectSummary;
-import com.amazonaws.services.s3.model.S3Object;
-import com.amazonaws.services.s3.model.S3ObjectSummary;
-import com.azure.storage.blob.implementation.models.BlobItemInternal;
-import com.azure.storage.blob.models.BlobProperties;
-import com.baidubce.services.bos.model.BosObject;
-import com.baidubce.services.bos.model.BosObjectSummary;
-import com.github.sardine.DavResource;
-import com.google.cloud.storage.Blob;
-import com.jcraft.jsch.ChannelSftp.LsEntry;
-import com.mongodb.client.gridfs.model.GridFSFile;
-import com.obs.services.model.ObsObject;
-import com.qcloud.cos.model.COSObject;
-import com.qcloud.cos.model.COSObjectSummary;
-import com.volcengine.tos.model.object.GetObjectV2Output;
-import com.volcengine.tos.model.object.ListedCommonPrefix;
-import com.volcengine.tos.model.object.ListedObjectV2;
 import io.github.yilers.x.file.storage.core.FileInfo;
-import io.github.yilers.x.file.storage.core.platform.FastDfsFileStorage.FastDfsFileInfo;
-import io.github.yilers.x.file.storage.core.platform.GoFastDfsFileStorageClientFactory.GoFastDfsClient.GetFileInfo.GetFileInfoData;
-import io.github.yilers.x.file.storage.core.platform.GoFastDfsFileStorageClientFactory.GoFastDfsClient.ListFileInfo.ListFileInfoDataItem;
 import io.github.yilers.x.file.storage.core.util.KebabCaseInsensitiveMap;
 import io.github.yilers.x.file.storage.core.util.Tools;
-import io.minio.StatObjectResponse;
-import io.minio.messages.Contents;
-import java.io.File;
 import java.util.Date;
 import java.util.Map;
+import lombok.AccessLevel;
 import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import lombok.experimental.Accessors;
-import okhttp3.Response;
-import org.apache.commons.net.ftp.FTPFile;
-import org.json.JSONObject;
-import software.amazon.awssdk.services.s3.model.CommonPrefix;
-import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 
 /**
  * 远程文件信息
@@ -103,9 +77,11 @@ public class RemoteFileInfo {
      */
     private Map<String, Object> userMetadata;
     /**
-     * 原始数据
+     * 原始对象仅供当前进程使用。禁用无参 getter，避免 JSON 序列化时遍历 SDK 对象。
      */
-    private Object original;
+    @Getter(AccessLevel.NONE)
+    @ToString.Exclude
+    private transient Object original;
 
     /**
      * 获取短横命名风格且不区分大小写的文件元数据，以下方式都获得的值相同，put进入的值也会被覆盖<br>
@@ -132,252 +108,11 @@ public class RemoteFileInfo {
     }
 
     /**
-     * 获取原始数据并转换为指定类型
+     * 按实际类型读取平台原始对象。对象不存在或类型不匹配时返回 null。
+     * 仅在调用方引用 SDK 类型，避免反射枚举方法时加载其他平台的可选依赖。
      */
     public <T> T getOriginal(Class<T> clazz) {
-        if (original == null) return null;
-        if (clazz.isInstance(original)) {
-            return Tools.cast(original);
-        }
-        return null;
-    }
-
-    /**
-     * 获取阿里云 OSS 存储平台的文件原始数据，失败返回 null，
-     * 仅在获取文件的返回值中使用
-     */
-    public OSSObject getOriginalAliyunOssObject() {
-        return getOriginal(OSSObject.class);
-    }
-
-    /**
-     * 获取阿里云 OSS 存储平台的文件原始数据，失败返回 null，
-     * 仅在列举文件的返回值中使用
-     */
-    public OSSObjectSummary getOriginalAliyunOssObjectSummary() {
-        return getOriginal(OSSObjectSummary.class);
-    }
-
-    /**
-     * 获取 Amazon S3 存储平台的文件原始数据，失败返回 null，
-     * 仅在获取文件的返回值中使用
-     */
-    public S3Object getOriginalAmazonS3Object() {
-        return getOriginal(S3Object.class);
-    }
-
-    /**
-     * 获取 Amazon S3 存储平台的文件原始数据，失败返回 null，
-     * 仅在列举文件的返回值中使用
-     */
-    public S3ObjectSummary getOriginalAmazonS3ObjectSummary() {
-        return getOriginal(S3ObjectSummary.class);
-    }
-
-    /**
-     * 获取 Amazon S3 V2 存储平台的文件原始数据，失败返回 null，
-     * 仅在获取文件的返回值中使用
-     */
-    public HeadObjectResponse getOriginalAmazonS3V2HeadObjectResponse() {
-        return getOriginal(HeadObjectResponse.class);
-    }
-    /**
-     * 获取 Amazon S3 V2 存储平台的文件原始数据，失败返回 null，
-     * 仅在列举文件的返回值中使用
-     */
-    public S3Object getOriginalAmazonS3V2S3Object() {
-        return getOriginal(S3Object.class);
-    }
-
-    /**
-     * 获取 Amazon S3 V2 存储平台的文件原始数据，失败返回 null，
-     * 仅在列举文件的返回值中使用
-     */
-    public CommonPrefix getOriginalAmazonS3V2CommonPrefix() {
-        return getOriginal(CommonPrefix.class);
-    }
-
-    /**
-     * 获取 Azure Blob Storage 存储平台的文件原始数据，失败返回 null，
-     * 仅在获取文件的返回值中使用
-     */
-    public BlobProperties getOriginalAzureBlobStorageBlobProperties() {
-        return getOriginal(BlobProperties.class);
-    }
-
-    /**
-     * 获取 Azure Blob Storage 存储平台的文件原始数据，失败返回 null，
-     * 仅在列举文件的返回值中使用
-     */
-    public BlobItemInternal getOriginalAzureBlobStorageBlobItemInternal() {
-        return getOriginal(BlobItemInternal.class);
-    }
-
-    /**
-     * 获取百度云 BOS 存储平台的文件原始数据，失败返回 null，
-     * 仅在获取文件的返回值中使用
-     */
-    public BosObject getOriginalBaiduBosObject() {
-        return getOriginal(BosObject.class);
-    }
-
-    /**
-     * 获取百度云 BOS 存储平台的文件原始数据，失败返回 null，
-     * 仅在列举文件的返回值中使用
-     */
-    public BosObjectSummary getOriginalBaiduBosObjectSummary() {
-        return getOriginal(BosObjectSummary.class);
-    }
-
-    /**
-     * 获取 FastDFS 存储平台的文件原始数据，失败返回 null
-     */
-    public FastDfsFileInfo getOriginalFastDfs() {
-        return getOriginal(FastDfsFileInfo.class);
-    }
-
-    /**
-     * 获取 FTP 存储平台的文件原始数据，失败返回 null
-     */
-    public FTPFile getOriginalFtp() {
-        return getOriginal(FTPFile.class);
-    }
-
-    /**
-     * 获取 Google Cloud Storage 存储平台的文件原始数据，失败返回 null
-     */
-    public Blob getOriginalGoogleCloudStorage() {
-        return getOriginal(Blob.class);
-    }
-
-    /**
-     * 获取华为云 OBS 存储平台的文件原始数据，失败返回 null
-     */
-    public ObsObject getOriginalHuaweiObs() {
-        return getOriginal(ObsObject.class);
-    }
-
-    /**
-     * 获取本地存储平台（升级版）的文件原始数据，失败返回 null
-     */
-    public File getOriginalLocal() {
-        return getOriginal(File.class);
-    }
-
-    /**
-     * 获取 Minio 存储平台的文件原始数据，失败返回 null，
-     * 仅在获取文件的返回值中使用
-     */
-    public StatObjectResponse getOriginalMinioStatObjectResponse() {
-        return getOriginal(StatObjectResponse.class);
-    }
-
-    /**
-     * 获取 Minio 存储平台的文件原始数据，失败返回 null，
-     * 仅在列举文件的返回值中使用
-     */
-    public Contents getOriginalMinioContents() {
-        return getOriginal(Contents.class);
-    }
-
-    /**
-     * 获取七牛云 Kodo 存储平台的文件原始数据，失败返回 null
-     */
-    public com.qiniu.storage.model.FileInfo getOriginalQiniuKodo() {
-        return getOriginal(com.qiniu.storage.model.FileInfo.class);
-    }
-
-    /**
-     * 获取 SFTP 存储平台的文件原始数据，失败返回 null
-     */
-    public LsEntry getOriginalSftp() {
-        return getOriginal(LsEntry.class);
-    }
-
-    /**
-     * 获取腾讯云 COS 存储平台的文件原始数据，失败返回 null，
-     * 仅在获取文件的返回值中使用，包含存储桶、对象键和元数据。
-     */
-    public COSObject getOriginalTencentCosObject() {
-        return getOriginal(COSObject.class);
-    }
-
-    /**
-     * 获取腾讯云 COS 存储平台的文件原始数据，失败返回 null，
-     * 仅在列举文件的返回值中使用
-     */
-    public COSObjectSummary getOriginalTencentCosObjectSummary() {
-        return getOriginal(COSObjectSummary.class);
-    }
-
-    /**
-     * 获取又拍云 USS 存储平台的文件原始数据，失败返回 null，
-     * 仅在获取文件的返回值中使用
-     */
-    public Response getOriginalUpyunUssResponse() {
-        return getOriginal(Response.class);
-    }
-
-    /**
-     * 获取又拍云 USS 存储平台的文件原始数据，失败返回 null，
-     * 仅在列举文件的返回值中使用
-     */
-    public JSONObject getOriginalUpyunUssJSONObject() {
-        return getOriginal(JSONObject.class);
-    }
-
-    /**
-     * 获取 WebDAV 存储平台的文件原始数据，失败返回 null
-     */
-    public DavResource getOriginalWebDav() {
-        return getOriginal(DavResource.class);
-    }
-
-    /**
-     * 获取 Mongo GridFS 存储平台的文件原始数据，失败返回 null
-     */
-    public GridFSFile getOriginalMongoGridFs() {
-        return getOriginal(GridFSFile.class);
-    }
-
-    /**
-     * 获取 go-fastdfs 存储平台的文件原始数据，失败返回 null,
-     * 仅在获取文件的返回值中使用
-     */
-    public GetFileInfoData getOriginalGoFastDfsGetFileInfoData() {
-        return getOriginal(GetFileInfoData.class);
-    }
-
-    /**
-     * 获取 go-fastdfs 存储平台的文件原始数据，失败返回 null,
-     * 仅在列举文件的返回值中使用
-     */
-    public ListFileInfoDataItem getOriginalGoFastDfsListFileInfoDataItem() {
-        return getOriginal(ListFileInfoDataItem.class);
-    }
-
-    /**
-     * 获取火山引擎 TOS 存储平台的文件原始数据，失败返回 null，
-     * 仅在获取文件的返回值中使用
-     */
-    public ListedObjectV2 getOriginalVolcengineTosListedObjectV2() {
-        return getOriginal(ListedObjectV2.class);
-    }
-
-    /**
-     * 获取火山引擎 TOS 存储平台的文件原始数据，失败返回 null，
-     * 仅在列举文件的返回值中使用
-     */
-    public GetObjectV2Output getOriginalVolcengineTosGetObjectV2Output() {
-        return getOriginal(GetObjectV2Output.class);
-    }
-
-    /**
-     * 获取火山引擎 TOS 存储平台的文件原始数据，失败返回 null，
-     * 仅在列举文件的返回值中使用
-     */
-    public ListedCommonPrefix getOriginalVolcengineTosListedCommonPrefix() {
-        return getOriginal(ListedCommonPrefix.class);
+        return clazz.isInstance(original) ? clazz.cast(original) : null;
     }
 
     /**
