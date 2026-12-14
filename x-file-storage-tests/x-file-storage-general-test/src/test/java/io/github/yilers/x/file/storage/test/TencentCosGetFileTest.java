@@ -53,7 +53,7 @@ class TencentCosGetFileTest {
         assertEquals("STANDARD", info.getMetadata().get("x-cos-storage-class"));
         assertEquals("test", info.getUserMetadata().get("owner"));
 
-        COSObject original = info.getOriginalTencentCosObject();
+        COSObject original = info.getOriginal(COSObject.class);
         assertEquals(BUCKET, original.getBucketName());
         assertEquals(KEY, original.getKey());
         assertSame(metadata, original.getObjectMetadata());
@@ -85,7 +85,7 @@ class TencentCosGetFileTest {
 
         RemoteFileInfo info = getFile();
 
-        assertSame(original, info.getOriginalTencentCosObject());
+        assertSame(original, info.getOriginal(COSObject.class));
         verify(original).close();
     }
 

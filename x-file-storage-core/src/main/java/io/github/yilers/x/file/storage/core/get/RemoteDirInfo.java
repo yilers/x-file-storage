@@ -1,17 +1,11 @@
 package io.github.yilers.x.file.storage.core.get;
 
-import com.azure.storage.blob.implementation.models.BlobPrefixInternal;
-import com.github.sardine.DavResource;
-import com.google.cloud.storage.Blob;
-import com.jcraft.jsch.ChannelSftp;
-import io.github.yilers.x.file.storage.core.util.Tools;
-import io.minio.messages.Prefix;
-import java.io.File;
+import lombok.AccessLevel;
 import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import lombok.experimental.Accessors;
-import org.apache.commons.net.ftp.FTPFile;
-import org.json.JSONObject;
 
 /**
  * 远程目录信息
@@ -37,123 +31,17 @@ public class RemoteDirInfo {
      */
     private String name;
     /**
-     * 原始数据
+     * 原始对象仅供当前进程使用。禁用无参 getter，避免 JSON 序列化时遍历 SDK 对象。
      */
-    private Object original;
+    @Getter(AccessLevel.NONE)
+    @ToString.Exclude
+    private transient Object original;
 
     /**
-     * 获取原始数据并转换为指定类型
+     * 按实际类型读取平台原始对象。对象不存在或类型不匹配时返回 null。
+     * 仅在调用方引用 SDK 类型，避免反射枚举方法时加载其他平台的可选依赖。
      */
     public <T> T getOriginal(Class<T> clazz) {
-        if (original == null) return null;
-        if (clazz.isInstance(original)) {
-            return Tools.cast(original);
-        }
-        return null;
-    }
-
-    /**
-     * 获取阿里云 OSS 存储平台的目录原始数据，失败返回 null，
-     */
-    public String getOriginalAliyunOss() {
-        return getOriginal(String.class);
-    }
-
-    /**
-     * 获取 Amazon S3 存储平台的目录原始数据，失败返回 null，
-     */
-    public String getOriginalAmazonS3() {
-        return getOriginal(String.class);
-    }
-
-    /**
-     * 获取 Azure Blob Storage 存储平台的目录原始数据，失败返回 null，
-     */
-    public BlobPrefixInternal getOriginalAzureBlobStorage() {
-        return getOriginal(BlobPrefixInternal.class);
-    }
-
-    /**
-     * 获取百度云 BOS 存储平台的目录原始数据，失败返回 null，
-     */
-    public String getOriginalBaiduBos() {
-        return getOriginal(String.class);
-    }
-
-    /**
-     * 获取 FTP 存储平台的目录原始数据，失败返回 null
-     */
-    public FTPFile getOriginalFtp() {
-        return getOriginal(FTPFile.class);
-    }
-
-    /**
-     * 获取 Google Cloud Storage 存储平台的目录原始数据，失败返回 null
-     */
-    public Blob getOriginalGoogleCloudStorage() {
-        return getOriginal(Blob.class);
-    }
-
-    /**
-     * 获取华为云 OBS 存储平台的目录原始数据，失败返回 null
-     */
-    public String getOriginalHuaweiObs() {
-        return getOriginal(String.class);
-    }
-
-    /**
-     * 获取本地存储平台（升级版）的目录原始数据，失败返回 null
-     */
-    public File getOriginalLocal() {
-        return getOriginal(File.class);
-    }
-
-    /**
-     * 获取 Minio 存储平台的目录原始数据，失败返回 null，
-     */
-    public Prefix getOriginalMinio() {
-        return getOriginal(Prefix.class);
-    }
-
-    /**
-     * 获取七牛云 Kodo 存储平台的目录原始数据，失败返回 null
-     */
-    public String getOriginalQiniuKodo() {
-        return getOriginal(String.class);
-    }
-
-    /**
-     * 获取 SFTP 存储平台的目录原始数据，失败返回 null
-     */
-    public ChannelSftp.LsEntry getOriginalSftp() {
-        return getOriginal(ChannelSftp.LsEntry.class);
-    }
-
-    /**
-     * 获取腾讯云 COS 存储平台的目录原始数据，失败返回 null，
-     */
-    public String getOriginalTencentCos() {
-        return getOriginal(String.class);
-    }
-
-    /**
-     * 获取又拍云 USS 存储平台的目录原始数据，失败返回 null，
-     */
-    public JSONObject getOriginalUpyunUss() {
-        return getOriginal(JSONObject.class);
-    }
-
-    /**
-     * 获取 WebDAV 存储平台的目录原始数据，失败返回 null
-     */
-    public DavResource getOriginalWebDav() {
-        return getOriginal(DavResource.class);
-    }
-
-    /**
-     * 获取 Mongo GridFS 存储平台的目录原始数据，失败返回 null，
-     */
-    public String getOriginalMongoGridFs() {
-        return getOriginal(String.class);
+        return clazz.isInstance(original) ? clazz.cast(original) : null;
     }
 }
