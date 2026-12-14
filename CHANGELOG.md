@@ -34,3 +34,4 @@
 ## 3.0.1（未发布）
 
 - 2026-12-14 修复宿主扫描 `io.github.yilers` 时缺少 `SpringFileStorageProperties` 导致的启动失败。仅引入 Spring 模块时不初始化存储服务，添加 `@EnableFileStorage` 后优先使用宿主提供的 Bean。 [社区版 #3](https://github.com/yilers/x-file-storage/issues/3)
+- **破坏性变更** 修复反射或序列化文件列表时加载其他平台 SDK 的问题。`RemoteFileInfo` 和 `RemoteDirInfo` 的 `getOriginalXXX()`、`getOriginal()` 统一改用 `getOriginal(Class<T>)`，调用旧方法的项目需迁移并重新编译。默认 JSON 不再输出原始对象。 [Gitee ID1KAS](https://gitee.com/dromara/x-file-storage/issues/ID1KAS) · [社区版 #5](https://github.com/yilers/x-file-storage/issues/5) · [迁移示例](docs/基础功能.md#原始对象访问迁移)
