@@ -8,14 +8,10 @@ import java.util.stream.Collectors;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.experimental.Accessors;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.stereotype.Component;
 
 @Data
 @Accessors(chain = true)
-@Component
-@ConditionalOnMissingBean(SpringFileStorageProperties.class)
 @ConfigurationProperties(prefix = "dromara.x-file-storage")
 public class SpringFileStorageProperties {
 
