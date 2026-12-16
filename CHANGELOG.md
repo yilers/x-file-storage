@@ -39,3 +39,4 @@
 - 2026-12-16 新增 GitHub Actions CI，覆盖 Core 的 Java 8 运行时、JDK 17 和 21 构建及 Spring Boot 2、3、4 测试。 [本地复跑说明](x-file-storage-tests/README.md#持续集成)
 - 2026-12-16 开启 GitHub 私密漏洞报告，新增[安全政策](.github/SECURITY.md)和备用联系方式。 [上游 #355](https://github.com/dromara/x-file-storage/issues/355)
 - 2026-12-16 修复缩略图回调指定 `outputFormat` 时重复设置格式导致的异常，按输出图片更新扩展名，并支持 `setThumbnailSuffix("png")`。 [社区版 #7](https://github.com/yilers/x-file-storage/issues/7) · [复现与验证](docs/社区版更新记录.md#缩略图输出格式冲突)
+- 2026-12-16 更新腾讯云 COS、Google Cloud Storage、Azure Blob 和 Azure Data Lake 的构建版本与接入示例。Java 8、17 分平台验证通过，JDK 17 通用回归 80 项全部通过。业务项目仍需自行指定 SDK 版本。 [各平台验证范围与暂缓原因](docs/社区版更新记录.md#存储平台-sdk-升级与验证)
