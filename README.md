@@ -2,6 +2,17 @@
 
 本项目由 `yilers` 维护，基于 [Dromara X File Storage 2.3.0](https://github.com/dromara/x-file-storage/releases/tag/2.3.0) 的 Apache-2.0 源码，保留原项目贡献记录。社区版修改了 Maven 坐标、Java 包名及部分实现和依赖。
 
+### 版本选择与维护计划
+
+| X File Storage | 最低运行 JDK | Spring Boot 支持范围 |
+| --- | --- | --- |
+| 3.x（当前版本） | 8 | 支持 2.x、3.x、4.x |
+| 4.x（规划中） | 17 | 主要支持 4.x 和 3.x |
+
+使用 JDK 8 或 Spring Boot 2.x 的项目建议选择 **3.x**。即使使用 X File Storage 3.x，Spring Boot 3.x 和 4.x 应用仍需 JDK 17 或更高版本。选用存储平台 SDK 时也需满足该 SDK 的 JDK 要求。
+
+计划在 3.0.1 发布后保留 `3.x` 分支，按需修复重要问题，并在 `main` 分支开发 4.x。详见[分支与维护计划](docs/社区版更新记录.md#分支与维护计划)。
+
 ### 从上游 2.3.0 迁移
 
 - 将 Maven `groupId` 从 `org.dromara.x-file-storage` 改为 `io.github.yilers`，模块的 `artifactId` 沿用原名。
