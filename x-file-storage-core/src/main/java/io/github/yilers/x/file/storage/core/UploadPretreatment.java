@@ -1,7 +1,6 @@
 package io.github.yilers.x.file.storage.core;
 
 import cn.hutool.core.io.IoUtil;
-import cn.hutool.core.io.file.FileNameUtil;
 import io.github.yilers.x.file.storage.core.aspect.FileStorageAspect;
 import io.github.yilers.x.file.storage.core.exception.FileStorageRuntimeException;
 import io.github.yilers.x.file.storage.core.file.FileWrapper;
@@ -15,10 +14,15 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageReader;
+import javax.imageio.stream.MemoryCacheImageInputStream;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -687,15 +691,57 @@ public class UploadPretreatment
     private UploadPretreatment thumbnail(Consumer<Thumbnails.Builder<? extends InputStream>> consumer, InputStream in) {
         try {
             Thumbnails.Builder<? extends InputStream> builder = Thumbnails.of(in);
-            builder.outputFormat(FileNameUtil.extName(thumbnailSuffix));
             consumer.accept(builder);
+            String suffix = thumbnailSuffix.contains(".") ? thumbnailSuffix : "." + thumbnailSuffix;
+            String extension = suffix.substring(suffix.lastIndexOf('.') + 1);
+            boolean useSuffix = applyDefaultThumbnailFormat(builder, extension);
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             builder.toOutputStream(out);
-            thumbnailBytes = out.toByteArray();
+            byte[] bytes = out.toByteArray();
+
+            // 编码和格式识别均成功后再更新，避免失败时覆盖已有缩略图。
+            thumbnailSuffix = useSuffix ? suffix : matchThumbnailSuffix(suffix, bytes);
+            thumbnailBytes = bytes;
         } catch (IOException e) {
             if (!ignoreThumbnailException) throw new FileStorageRuntimeException("生成缩略图失败！", e);
         }
         return this;
+    }
+
+    /**
+     * Thumbnailator 0.4.21 没有公开的格式查询入口，且只允许设置一次。
+     * 仅处理补设默认格式时的重复设置异常，回调自身的错误交给调用方。
+     */
+    private static boolean applyDefaultThumbnailFormat(Thumbnails.Builder<?> builder, String extension) {
+        try {
+            builder.outputFormat(extension);
+            return true;
+        } catch (IllegalStateException e) {
+            if (!"outputFormat is already set.".equals(e.getMessage())) throw e;
+            return false;
+        }
+    }
+
+    /**
+     * 回调指定了格式时只读取编码后的图片头，不解码像素。保留 .min 等前缀和匹配的扩展名别名。
+     */
+    private static String matchThumbnailSuffix(String suffix, byte[] bytes) throws IOException {
+        try (MemoryCacheImageInputStream stream = new MemoryCacheImageInputStream(new ByteArrayInputStream(bytes))) {
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(stream);
+            if (!readers.hasNext()) throw new IOException("无法识别缩略图输出格式");
+            ImageReader reader = readers.next();
+            try {
+                int dot = suffix.lastIndexOf('.');
+                String extension = suffix.substring(dot + 1);
+                String format = reader.getFormatName().toLowerCase(Locale.ROOT);
+                if (format.equalsIgnoreCase(extension)) return suffix;
+                if ("jpeg".equals(format)) format = "jpg";
+                if (format.equalsIgnoreCase(extension)) return suffix;
+                return suffix.substring(0, dot + 1) + format;
+            } finally {
+                reader.dispose();
+            }
+        }
     }
 
     /**

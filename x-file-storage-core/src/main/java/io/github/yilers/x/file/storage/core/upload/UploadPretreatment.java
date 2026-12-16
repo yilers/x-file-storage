@@ -755,7 +755,7 @@ public class UploadPretreatment extends io.github.yilers.x.file.storage.core.Upl
 
     /**
      * 通过指定 file 生成缩略图并进行图片处理，
-     * 可以进行裁剪、旋转、缩放、水印等操作，默认输出图片格式通过 thumbnailSuffix 获取，
+     * 可以进行裁剪、旋转、缩放、水印等操作，回调指定的输出格式优先，未指定时使用 thumbnailSuffix 的扩展名，
      * 如果 file 是 InputStream、FileWrapper 等可以自动关闭的对象，操作完成后会自动关闭
      */
     @Override
@@ -766,7 +766,7 @@ public class UploadPretreatment extends io.github.yilers.x.file.storage.core.Upl
 
     /**
      * 通过指定 file 生成缩略图并进行图片处理，
-     * 可以进行裁剪、旋转、缩放、水印等操作，默认输出图片格式通过 thumbnailSuffix 获取，
+     * 可以进行裁剪、旋转、缩放、水印等操作，回调指定的输出格式优先，未指定时使用 thumbnailSuffix 的扩展名，
      * 如果 file 是 InputStream、FileWrapper 等可以自动关闭的对象，操作完成后会自动关闭
      */
     @Override
@@ -776,7 +776,7 @@ public class UploadPretreatment extends io.github.yilers.x.file.storage.core.Upl
 
     /**
      * 生成缩略图并进行图片处理，如果缩略图已存在则使用已有的缩略图进行处理，
-     * 可以进行裁剪、旋转、缩放、水印等操作，默认输出图片格式通过 thumbnailSuffix 获取
+     * 可以进行裁剪、旋转、缩放、水印等操作，回调指定的输出格式优先，未指定时使用 thumbnailSuffix 的扩展名
      */
     @Override
     public UploadPretreatment thumbnail(boolean flag, Consumer<Thumbnails.Builder<? extends InputStream>> consumer) {
@@ -785,7 +785,7 @@ public class UploadPretreatment extends io.github.yilers.x.file.storage.core.Upl
 
     /**
      * 生成缩略图并进行图片处理，如果缩略图已存在则使用已有的缩略图进行处理，
-     * 可以进行裁剪、旋转、缩放、水印等操作，默认输出图片格式通过 thumbnailSuffix 获取
+     * 可以进行裁剪、旋转、缩放、水印等操作，回调指定的输出格式优先，未指定时使用 thumbnailSuffix 的扩展名
      */
     @Override
     public UploadPretreatment thumbnail(Consumer<Thumbnails.Builder<? extends InputStream>> consumer) {
