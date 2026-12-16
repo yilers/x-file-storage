@@ -9,7 +9,7 @@
 - 继续使用 `dromara.x-file-storage` 配置前缀和原有配置项。升级时移除依赖树中的旧坐标，避免同一应用装配两套存储服务。
 - 当前示例使用 `3.0.0`。GitHub Release 已发布，Maven 制品将在 Maven Central 同步后可下载。 [GitHub Release](https://github.com/yilers/x-file-storage/releases/tag/v3.0.0)
 
-[社区维护仓库](https://github.com/yilers/x-file-storage) · [问题反馈](https://github.com/yilers/x-file-storage/issues) · [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)
+[社区维护仓库](https://github.com/yilers/x-file-storage) · [问题反馈](https://github.com/yilers/x-file-storage/issues) · [安全漏洞报告](.github/SECURITY.md) · [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)
 
 [版本更新记录](CHANGELOG.md) · [上游问题处理与验证明细](docs/社区版更新记录.md)
 
@@ -242,11 +242,9 @@ X File Storage 的源码分为两个分支，功能如下：
 
 #### 🐞提供bug反馈或建议
 
-提交问题反馈请说明正在 X File Storage 版本、相关依赖库版本、配置参数及问题代码
+疑似安全漏洞请先阅读[安全政策](.github/SECURITY.md)，通过 [GitHub 私密报告](https://github.com/yilers/x-file-storage/security/advisories/new)联系维护者。请勿在公开 Issue 或 PR 中披露漏洞细节。
 
-[Gitee issue](https://gitee.com/dromara/x-file-storage/issues)<br/>
-[GitHub issue](https://github.com/dromara/x-file-storage/issues)<br/>
-[GitCode issue](https://gitcode.com/dromara/x-file-storage/issues)
+普通问题请提交到[社区版 Issues](https://github.com/yilers/x-file-storage/issues)，并附上 X File Storage 版本、依赖版本、脱敏配置及复现步骤。
 
 #### 🧬贡献代码的步骤
 
