@@ -21,8 +21,10 @@ class SpringFileStorageBoot4Test {
     Path storageDirectory;
 
     @Test
-    void uploadsAndDownloadsFilesWithSpringBoot4() throws Exception {
-        assertEquals("4", SpringBootVersion.getVersion().split("\\.")[0]);
+    void uploadsAndDownloadsFilesWithSpringBoot() throws Exception {
+        assertEquals(
+                System.getProperty("xfs.expected-boot-major", "4"),
+                SpringBootVersion.getVersion().split("\\.")[0]);
         try (var application = SpringApplication.run(
                 SpringFileStorageBoot4Application.class,
                 "--server.port=0",

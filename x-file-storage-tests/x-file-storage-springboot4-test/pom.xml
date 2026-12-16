@@ -12,6 +12,7 @@
 
     <properties>
         <java.version>17</java.version>
+        <mvc-starter>spring-boot-starter-webmvc</mvc-starter>
         <spring-boot.version>4.0.10</spring-boot.version>
         <spring-framework.version>7.0.11</spring-framework.version>
         <maven.deploy.skip>true</maven.deploy.skip>
@@ -36,7 +37,7 @@
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-webmvc</artifactId>
+            <artifactId>${mvc-starter}</artifactId>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
@@ -61,4 +62,16 @@
             </plugin>
         </plugins>
     </build>
+
+    <profiles>
+        <!-- Boot 3 和 4 共用 Jakarta Servlet 示例与 HTTP 测试，仅切换当前模块的依赖。 -->
+        <profile>
+            <id>ci-boot3</id>
+            <properties>
+                <mvc-starter>spring-boot-starter-web</mvc-starter>
+                <spring-boot.version>3.5.8</spring-boot.version>
+                <spring-framework.version>6.2.14</spring-framework.version>
+            </properties>
+        </profile>
+    </profiles>
 </project>

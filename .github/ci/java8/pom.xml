@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>example</groupId>
+    <artifactId>core-java8-smoke</artifactId>
+    <version>1.0</version>
+
+    <!-- 独立消费 Core 的发布 POM，避免引入框架自身编译用的可选 SDK。 -->
+    <dependencies>
+        <dependency>
+            <groupId>io.github.yilers</groupId>
+            <artifactId>x-file-storage-core</artifactId>
+            <version>${revision}</version>
+        </dependency>
+    </dependencies>
+</project>
