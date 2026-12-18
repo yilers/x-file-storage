@@ -13,7 +13,7 @@ bash ./mvnw -Ptest-boot4 -pl x-file-storage-tests/x-file-storage-springboot4-tes
 运行示例。
 
 ```sh
-java -jar x-file-storage-tests/x-file-storage-springboot4-test/target/x-file-storage-springboot4-test-3.0.0.jar
+java -jar x-file-storage-tests/x-file-storage-springboot4-test/target/x-file-storage-springboot4-test-3.0.1.jar
 ```
 
 用 `MultipartFile` 或 `HttpServletRequest` 上传文件。接口返回下载路径，可拼接到 `http://127.0.0.1:8080` 后访问。

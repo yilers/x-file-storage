@@ -31,7 +31,9 @@
 - 若 Maven 配置放在其他位置，运行脚本时通过 `MAVEN_SETTINGS` 指定路径。对于将签名配置放在 Maven `central` profile 的环境，运行时设置 `MAVEN_ARGS=-Pcentral`。也可以用 `MAVEN_BIN` 和 `GPG_KEYNAME` 选择本地 Maven 和签名密钥。
 - 上游问题的处理方式、验收结果和待办分平台记录。 [GitHub 待处理](docs/社区版更新记录.md#github-待处理) · [Gitee 待处理](docs/社区版更新记录.md#gitee-待处理)
 
-## 3.0.1（未发布）
+## 3.0.1
+
+- 2026-12-18 [GitHub Release](https://github.com/yilers/x-file-storage/releases/tag/v3.0.1)。Maven 制品在 Central 发布并同步后可下载。
 
 - 2026-12-14 修复宿主扫描 `io.github.yilers` 时缺少 `SpringFileStorageProperties` 导致的启动失败。仅引入 Spring 模块时不初始化存储服务，添加 `@EnableFileStorage` 后优先使用宿主提供的 Bean。 [社区版 #3](https://github.com/yilers/x-file-storage/issues/3)
 - **破坏性变更** 修复反射或序列化文件列表时加载其他平台 SDK 的问题。`RemoteFileInfo` 和 `RemoteDirInfo` 的 `getOriginalXXX()`、`getOriginal()` 统一改用 `getOriginal(Class<T>)`，调用旧方法的项目需迁移并重新编译。默认 JSON 不再输出原始对象。 [Gitee ID1KAS](https://gitee.com/dromara/x-file-storage/issues/ID1KAS) · [社区版 #5](https://github.com/yilers/x-file-storage/issues/5) · [迁移示例](docs/基础功能.md#原始对象访问迁移)
