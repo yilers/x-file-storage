@@ -427,7 +427,10 @@ public class AliyunOssFileStorage implements FileStorage {
 
     @Override
     public PresignedUrlSupportInfo getPresignedUrlSupportInfo() {
-        return new PresignedUrlSupportInfo().setIsSupportDownload(true).setIsSupportUpload(true);
+        return new PresignedUrlSupportInfo()
+                .setIsSupportDownload(true)
+                .setIsSupportUpload(true)
+                .setIsSupportUploadPart(true);
     }
 
     @Override
@@ -437,6 +440,7 @@ public class AliyunOssFileStorage implements FileStorage {
 
     @Override
     public GeneratePresignedUrlResult generatePresignedUrl(GeneratePresignedUrlPretreatment pre) {
+        pre.checkBasePath(basePath);
         try {
             String fileKey = getFileKey(new FileInfo(basePath, pre.getPath(), pre.getFilename()));
             GeneratePresignedUrlRequest request = new GeneratePresignedUrlRequest(bucketName, fileKey);
@@ -444,7 +448,7 @@ public class AliyunOssFileStorage implements FileStorage {
             request.setMethod(Tools.getEnum(HttpMethod.class, pre.getMethod()));
             request.setHeaders(new HashMap<>(pre.getHeaders()));
             request.setUserMetadata(new HashMap<>(pre.getUserMetadata()));
-            HashMap<String, String> queryParam = new HashMap<>(pre.getQueryParams());
+            java.util.Map<String, String> queryParam = pre.copyQueryParamsForPart();
             pre.getResponseHeaders().forEach((k, v) -> queryParam.put("response-" + k.toLowerCase(), v));
             request.setQueryParameter(queryParam);
             URL url = getClient().generatePresignedUrl(request);

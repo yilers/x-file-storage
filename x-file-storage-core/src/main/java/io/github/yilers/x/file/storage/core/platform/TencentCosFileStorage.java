@@ -442,7 +442,8 @@ public class TencentCosFileStorage implements FileStorage {
         return new PresignedUrlSupportInfo()
                 .setIsSupportDownload(true)
                 .setIsSupportUpload(true)
-                .setIsSupportDelete(true);
+                .setIsSupportDelete(true)
+                .setIsSupportUploadPart(true);
     }
 
     @Override
@@ -452,6 +453,7 @@ public class TencentCosFileStorage implements FileStorage {
 
     @Override
     public GeneratePresignedUrlResult generatePresignedUrl(GeneratePresignedUrlPretreatment pre) {
+        pre.checkBasePath(basePath);
         try {
             String fileKey = getFileKey(new FileInfo(basePath, pre.getPath(), pre.getFilename()));
             GeneratePresignedUrlRequest request = new GeneratePresignedUrlRequest(bucketName, fileKey);
@@ -463,7 +465,7 @@ public class TencentCosFileStorage implements FileStorage {
                             e -> e.getKey().startsWith("x-cos-meta-") ? e.getKey() : "x-cos-meta-" + e.getKey(),
                             Map.Entry::getValue)));
             headers.forEach(request::putCustomRequestHeader);
-            pre.getQueryParams().forEach(request::addRequestParameter);
+            pre.copyQueryParamsForPart().forEach(request::addRequestParameter);
             pre.getResponseHeaders().forEach((k, v) -> request.addRequestParameter("response-" + k.toLowerCase(), v));
             URL url = getClient().generatePresignedUrl(request);
             GeneratePresignedUrlResult result = new GeneratePresignedUrlResult(platform, basePath, pre);

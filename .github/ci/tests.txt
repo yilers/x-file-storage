@@ -20,3 +20,4 @@ PresignedUrlContractTest
 RemoteInfoTest
 TencentCosGetFileTest
 ThumbnailOutputFormatTest
+UploadPartSigningTest

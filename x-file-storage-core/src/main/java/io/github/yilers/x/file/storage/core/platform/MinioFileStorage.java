@@ -528,7 +528,8 @@ public class MinioFileStorage implements FileStorage {
         return new PresignedUrlSupportInfo()
                 .setIsSupportDownload(true)
                 .setIsSupportUpload(true)
-                .setIsSupportDelete(true);
+                .setIsSupportDelete(true)
+                .setIsSupportUploadPart(true);
     }
 
     @Override
@@ -538,6 +539,7 @@ public class MinioFileStorage implements FileStorage {
 
     @Override
     public GeneratePresignedUrlResult generatePresignedUrl(GeneratePresignedUrlPretreatment pre) {
+        pre.checkBasePath(basePath);
         try {
             String fileKey = getFileKey(new FileInfo(basePath, pre.getPath(), pre.getFilename()));
             Map<String, String> headers = new HashMap<>(pre.getHeaders());
@@ -545,7 +547,7 @@ public class MinioFileStorage implements FileStorage {
                     .collect(Collectors.toMap(
                             e -> e.getKey().startsWith("x-amz-meta-") ? e.getKey() : "x-amz-meta-" + e.getKey(),
                             Map.Entry::getValue)));
-            HashMap<String, String> queryParam = new HashMap<>(pre.getQueryParams());
+            java.util.Map<String, String> queryParam = pre.copyQueryParamsForPart();
             pre.getResponseHeaders().forEach((k, v) -> queryParam.put("response-" + k.toLowerCase(), v));
             GetPresignedObjectUrlArgs args = GetPresignedObjectUrlArgs.builder()
                     .bucket(bucketName)
