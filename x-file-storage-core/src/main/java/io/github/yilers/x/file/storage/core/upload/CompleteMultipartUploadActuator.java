@@ -9,6 +9,7 @@ import io.github.yilers.x.file.storage.core.aspect.CompleteMultipartUploadAspect
 import io.github.yilers.x.file.storage.core.aspect.FileStorageAspect;
 import io.github.yilers.x.file.storage.core.constant.Constant;
 import io.github.yilers.x.file.storage.core.exception.Check;
+import io.github.yilers.x.file.storage.core.exception.FileStorageRuntimeException;
 import io.github.yilers.x.file.storage.core.platform.FileStorage;
 import io.github.yilers.x.file.storage.core.recorder.FileRecorder;
 import io.github.yilers.x.file.storage.core.tika.ContentTypeDetect;
@@ -35,7 +36,6 @@ public class CompleteMultipartUploadActuator {
         FileInfo fileInfo = pre.getFileInfo();
         Check.completeMultipartUpload(fileInfo);
         FileStorage fileStorage = fileStorageService.getFileStorageVerify(fileInfo.getPlatform());
-        fileInfo.setUploadStatus(Constant.FileInfoUploadStatus.COMPLETE);
         CopyOnWriteArrayList<FileStorageAspect> aspectList = fileStorageService.getAspectList();
         FileRecorder fileRecorder = fileStorageService.getFileRecorder();
         ContentTypeDetect contentTypeDetect = fileStorageService.getContentTypeDetect();
@@ -47,17 +47,19 @@ public class CompleteMultipartUploadActuator {
                             MultipartUploadSupportInfo supportInfo =
                                     fileStorageService.isSupportMultipartUpload(_fileStorage);
 
-                            boolean completePartList = true;
                             // 如果未传入分片信息，则获取全部分片
                             if (_pre.getPartInfoList() == null && supportInfo.getIsSupportListParts()) {
                                 FilePartInfoList partInfoList =
                                         fileStorageService.listParts(_fileInfo).listParts(_fileStorage, aspectList);
+                                if (Boolean.TRUE.equals(partInfoList.getIsTruncated()))
+                                    throw new FileStorageRuntimeException("远程分片列表尚未列举完整，无法自动合并");
                                 _pre.setPartInfoList(partInfoList.getList());
-                                completePartList = !Boolean.TRUE.equals(partInfoList.getIsTruncated());
                             }
 
                             _fileStorage.completeMultipartUpload(_pre);
-                            if (_fileInfo.getSize() == null && completePartList) {
+                            // 合并失败时保留任务原状态，便于继续上传或重试。
+                            _fileInfo.setUploadStatus(Constant.FileInfoUploadStatus.COMPLETE);
+                            if (_fileInfo.getSize() == null) {
                                 _fileInfo.setSize(sumPartSizes(_pre.getPartInfoList()));
                             }
                             _fileRecorder.update(_fileInfo);
