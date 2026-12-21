@@ -24,7 +24,29 @@
 ```
 
 
-默认情况下，Solon 会自动装配 `SolonFileStorageProperties` , 文件配置完全等同于使用 Spring 的情况, 可以在 `app.yml` 中按照 Spring 配置文件的格式进行配置。
+Solon 会自动装配 `SolonFileStorageProperties`。平台选项与 Spring 共用 Core 配置，属性名称的绑定方式与当前 Solon 转换器有关。
+
+## 3.0.2 开发版的 S3 V2 签名端点
+
+使用 Solon 2.8.4 的 `PropsConverterExt` 独立转换配置时，以下驼峰属性能分别读取内外网地址。短横线形式的列表键在同一测试中得到空列表，完整应用的 `app.yml` 注入行为仍待核实。[社区版 #16](https://github.com/yilers/x-file-storage/issues/16)
+
+```yaml
+dromara:
+  x-file-storage:
+    amazonS3V2:
+      - platform: rustfs-1
+        enableStorage: true
+        endPoint: http://rustfs:9000
+        presignedEndPoint: https://files.example.com
+        pathStyleAccess: true
+        requestChecksumCalculation: WHEN_REQUIRED
+        region: us-east-1
+        bucketName: files
+        accessKey: ${RUSTFS_ACCESS_KEY}
+        secretKey: ${RUSTFS_SECRET_KEY}
+```
+
+## 原有平台配置示例
 如:
 ```yaml
 dromara:
