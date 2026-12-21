@@ -17,6 +17,7 @@ import io.github.yilers.x.file.storage.core.constant.Constant;
 import io.github.yilers.x.file.storage.core.copy.CopyPretreatment;
 import io.github.yilers.x.file.storage.core.exception.Check;
 import io.github.yilers.x.file.storage.core.exception.ExceptionFactory;
+import io.github.yilers.x.file.storage.core.exception.FileStorageRuntimeException;
 import io.github.yilers.x.file.storage.core.file.FileWrapper;
 import io.github.yilers.x.file.storage.core.get.*;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlPretreatment;
@@ -54,6 +55,9 @@ import software.amazon.awssdk.services.s3.presigner.model.*;
 @Setter
 @NoArgsConstructor
 public class AmazonS3V2FileStorage implements FileStorage {
+    /** S3 UploadPart 允许的最大分片编号。 */
+    private static final int MAX_PART_NUMBER = 10000;
+
     private String platform;
     private String region;
     private String bucketName;
@@ -514,7 +518,8 @@ public class AmazonS3V2FileStorage implements FileStorage {
         return new PresignedUrlSupportInfo()
                 .setIsSupportDownload(true)
                 .setIsSupportUpload(true)
-                .setIsSupportDelete(true);
+                .setIsSupportDelete(true)
+                .setIsSupportUploadPart(true);
     }
 
     @Override
@@ -525,8 +530,9 @@ public class AmazonS3V2FileStorage implements FileStorage {
     @Override
     public GeneratePresignedUrlResult generatePresignedUrl(GeneratePresignedUrlPretreatment pre) {
 
-        S3Presigner presigner = getClient().getPresigner();
         try {
+            S3Presigner presigner = getClient().getPresigner();
+            pre.checkBasePath(basePath);
             String fileKey = getFileKey(new FileInfo(basePath, pre.getPath(), pre.getFilename()));
 
             // 将过期时间转换为 Duration
@@ -537,7 +543,19 @@ public class AmazonS3V2FileStorage implements FileStorage {
             Map<String, String> responseHeaders = pre.getResponseHeaders().entrySet().stream()
                     .collect(Collectors.toMap(e -> "response-" + e.getKey(), Map.Entry::getValue));
 
-            String method = String.valueOf(pre.getMethod());
+            String method = pre.isUploadPart() ? "UploadPart" : String.valueOf(pre.getMethod());
+            Map<String, String> query = new HashMap<>(pre.getQueryParams());
+            // 兼容旧版 S3 操作名及查询参数。抽取后交给 SDK 序列化，避免参数重复参与签名。
+            String uploadId = pre.getUploadId();
+            Integer partNumber = pre.getPartNumber();
+            if ("UploadPart".equalsIgnoreCase(method)
+                    || "CompleteMultipartUpload".equalsIgnoreCase(method)
+                    || "AbortMultipartUpload".equalsIgnoreCase(method)) {
+                if (uploadId == null) uploadId = query.remove("uploadId");
+                if (uploadId == null || uploadId.trim().isEmpty())
+                    throw new FileStorageRuntimeException("S3 分片签名缺少 uploadId");
+                result.setUploadId(uploadId);
+            }
 
             S3Request.Builder requestBuilder;
             if ("GET".equalsIgnoreCase(method)) {
@@ -553,15 +571,32 @@ public class AmazonS3V2FileStorage implements FileStorage {
                         .key(fileKey);
             } else if ("CompleteMultipartUpload".equalsIgnoreCase(method)) {
                 requestBuilder = CompleteMultipartUploadRequest.builder()
+                        .uploadId(uploadId)
                         .bucket(bucketName)
                         .key(fileKey);
             } else if ("AbortMultipartUpload".equalsIgnoreCase(method)) {
-                requestBuilder =
-                        AbortMultipartUploadRequest.builder().bucket(bucketName).key(fileKey);
+                requestBuilder = AbortMultipartUploadRequest.builder()
+                        .bucket(bucketName)
+                        .key(fileKey)
+                        .uploadId(uploadId);
             } else if ("UploadPart".equalsIgnoreCase(method)) {
-                requestBuilder = UploadPartRequest.builder().bucket(bucketName).key(fileKey);
+                if (partNumber == null && query.containsKey("partNumber")) {
+                    try {
+                        partNumber = Integer.valueOf(query.remove("partNumber"));
+                    } catch (NumberFormatException e) {
+                        throw new FileStorageRuntimeException("S3 分片编号必须为整数", e);
+                    }
+                }
+                if (partNumber == null || partNumber < 1 || partNumber > MAX_PART_NUMBER)
+                    throw new FileStorageRuntimeException("S3 分片编号必须在 1 到 " + MAX_PART_NUMBER + " 之间");
+                result.setPartNumber(partNumber);
+                requestBuilder = UploadPartRequest.builder()
+                        .bucket(bucketName)
+                        .key(fileKey)
+                        .uploadId(uploadId)
+                        .partNumber(partNumber);
             } else {
-                throw new RuntimeException("暂不支持 method：" + method);
+                throw new FileStorageRuntimeException("Amazon S3 V2 不支持该预签名操作");
             }
 
             // 合并用户元数据和请求头
@@ -572,7 +607,7 @@ public class AmazonS3V2FileStorage implements FileStorage {
 
             AwsRequestOverrideConfiguration.Builder configBuilder = AwsRequestOverrideConfiguration.builder();
             headers.forEach(configBuilder::putHeader);
-            pre.getQueryParams().forEach(configBuilder::putRawQueryParameter);
+            query.forEach(configBuilder::putRawQueryParameter);
             requestBuilder.overrideConfiguration(configBuilder.build());
 
             CopyOptions copyOptions = CopyOptions.create()
@@ -618,15 +653,18 @@ public class AmazonS3V2FileStorage implements FileStorage {
                         .signatureDuration(duration)
                         .build());
             } else {
-                throw new RuntimeException("暂不支持 method：" + method);
+                throw new FileStorageRuntimeException("Amazon S3 V2 不支持该预签名操作");
             }
 
             // 将结果封装到 GeneratePresignedUrlResult 中
             result.setUrl(presigned.url().toString());
+            result.setMethod(presigned.httpRequest().method().name());
+            result.setExpiration(Date.from(presigned.expiration()));
             result.setHeaders(presigned.signedHeaders().entrySet().stream()
-                    .collect(Collectors.toMap(Map.Entry::getKey, v -> CollUtil.get(v.getValue(), 0))));
+                    .collect(Collectors.toMap(Map.Entry::getKey, v -> String.join(",", v.getValue()))));
             return result;
         } catch (Exception e) {
+            if (e instanceof FileStorageRuntimeException) throw (FileStorageRuntimeException) e;
             throw ExceptionFactory.generatePresignedUrl(pre, e);
         }
     }
