@@ -25,6 +25,7 @@ import io.github.yilers.x.file.storage.core.move.MovePretreatment;
 import io.github.yilers.x.file.storage.core.platform.QiniuKodoFileStorageClientFactory.QiniuKodoClient;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlPretreatment;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlResult;
+import io.github.yilers.x.file.storage.core.presigned.PresignedUrlSupportInfo;
 import io.github.yilers.x.file.storage.core.upload.*;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -406,6 +407,11 @@ public class QiniuKodoFileStorage implements FileStorage {
                             params.put(key.startsWith("x-qn-meta-") ? key : ("x-qn-meta-" + key), value));
         }
         return params;
+    }
+
+    @Override
+    public PresignedUrlSupportInfo getPresignedUrlSupportInfo() {
+        return new PresignedUrlSupportInfo().setIsSupportDownload(true);
     }
 
     @Override

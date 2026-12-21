@@ -9,6 +9,7 @@ import io.github.yilers.x.file.storage.core.get.*;
 import io.github.yilers.x.file.storage.core.move.MovePretreatment;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlPretreatment;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlResult;
+import io.github.yilers.x.file.storage.core.presigned.PresignedUrlSupportInfo;
 import io.github.yilers.x.file.storage.core.upload.*;
 import io.github.yilers.x.file.storage.core.util.Tools;
 import java.io.InputStream;
@@ -127,6 +128,11 @@ public interface FileStorage extends AutoCloseable {
      */
     default RemoteFileInfo getFile(GetFilePretreatment pre) {
         return null;
+    }
+
+    /** 查询细分预签名能力。旧适配器仍可通过原签名接口工作。 */
+    default PresignedUrlSupportInfo getPresignedUrlSupportInfo() {
+        return PresignedUrlSupportInfo.notSupport();
     }
 
     /**

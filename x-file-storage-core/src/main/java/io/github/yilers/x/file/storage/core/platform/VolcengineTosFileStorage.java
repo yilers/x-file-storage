@@ -27,6 +27,7 @@ import io.github.yilers.x.file.storage.core.get.*;
 import io.github.yilers.x.file.storage.core.move.MovePretreatment;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlPretreatment;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlResult;
+import io.github.yilers.x.file.storage.core.presigned.PresignedUrlSupportInfo;
 import io.github.yilers.x.file.storage.core.upload.*;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
@@ -464,6 +465,14 @@ public class VolcengineTosFileStorage implements FileStorage {
             BeanUtil.copyProperties(fileInfo.getThMetadata(), metadata, copyOptions);
         }
         return metadata;
+    }
+
+    @Override
+    public PresignedUrlSupportInfo getPresignedUrlSupportInfo() {
+        return new PresignedUrlSupportInfo()
+                .setIsSupportDownload(true)
+                .setIsSupportUpload(true)
+                .setIsSupportDelete(true);
     }
 
     @Override

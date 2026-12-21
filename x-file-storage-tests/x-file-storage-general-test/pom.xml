@@ -124,10 +124,11 @@
             <scope>test</scope>
         </dependency>
         <!-- 七牛云 Kodo -->
-        <!--        <dependency>-->
-        <!--            <groupId>com.qiniu</groupId>-->
-        <!--            <artifactId>qiniu-java-sdk</artifactId>-->
-        <!--        </dependency>-->
+        <dependency>
+            <groupId>com.qiniu</groupId>
+            <artifactId>qiniu-java-sdk</artifactId>
+            <scope>test</scope>
+        </dependency>
         <!-- 阿里云 OSS -->
         <dependency>
             <groupId>com.aliyun.oss</groupId>

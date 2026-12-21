@@ -4,9 +4,12 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import io.github.yilers.x.file.storage.core.*;
+import io.github.yilers.x.file.storage.core.aspect.FileStorageAspect;
+import io.github.yilers.x.file.storage.core.aspect.GetPresignedUrlSupportInfoAspectChain;
 import io.github.yilers.x.file.storage.core.exception.ExceptionFactory;
 import io.github.yilers.x.file.storage.core.exception.FileStorageRuntimeException;
 import io.github.yilers.x.file.storage.core.platform.FileStorage;
+import io.github.yilers.x.file.storage.core.platform.QiniuKodoFileStorage;
 import io.github.yilers.x.file.storage.core.presigned.*;
 import java.util.Date;
 import org.junit.jupiter.api.Test;
@@ -28,6 +31,30 @@ class PresignedUrlContractTest {
                 .setFilename("a.txt")
                 .setMethod("GET")
                 .setExpiration(new Date(System.currentTimeMillis() + 60000));
+    }
+
+    @Test
+    void supportsLegacyAdaptersAndCapabilityAspects() {
+        when(storage.getPresignedUrlSupportInfo()).thenReturn(PresignedUrlSupportInfo.notSupport());
+        when(storage.isSupportPresignedUrl()).thenReturn(true);
+        when(storage.generatePresignedUrl(any()))
+                .thenReturn(new GeneratePresignedUrlResult().setUrl("https://example.test"));
+        assertTrue(service.isSupportPresignedUrl());
+        assertFalse(service.getPresignedUrlSupportInfo().getIsSupportUpload());
+        assertEquals("https://example.test", request().generatePresignedUrl().getUrl());
+        PresignedUrlSupportInfo qiniu = new QiniuKodoFileStorage().getPresignedUrlSupportInfo();
+        assertTrue(qiniu.getIsSupportDownload());
+        assertFalse(qiniu.getIsSupportUpload());
+        assertFalse(qiniu.getIsSupportUploadPart());
+        service.getAspectList().add(new FileStorageAspect() {
+            @Override
+            public PresignedUrlSupportInfo getPresignedUrlSupportInfoAround(
+                    GetPresignedUrlSupportInfoAspectChain chain, FileStorage storage) {
+                return chain.next(storage).setIsSupportDownload(true);
+            }
+        });
+        assertTrue(service.getPresignedUrlSupportInfo("test").getIsSupportDownload());
+        assertTrue(service.getPresignedUrlSupportInfo(storage).getIsSupportDownload());
     }
 
     @Test

@@ -18,6 +18,7 @@ import io.github.yilers.x.file.storage.core.move.MovePretreatment;
 import io.github.yilers.x.file.storage.core.platform.FileStorage;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlActuator;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlPretreatment;
+import io.github.yilers.x.file.storage.core.presigned.PresignedUrlSupportInfo;
 import io.github.yilers.x.file.storage.core.recorder.FileRecorder;
 import io.github.yilers.x.file.storage.core.tika.ContentTypeDetect;
 import io.github.yilers.x.file.storage.core.upload.*;
@@ -204,6 +205,24 @@ public class FileStorageService {
      */
     public Downloader downloadTh(String url) {
         return self.downloadTh(getFileInfoByUrl(url));
+    }
+
+    /** 获取默认存储平台的预签名能力。 */
+    public PresignedUrlSupportInfo getPresignedUrlSupportInfo() {
+        return self.getPresignedUrlSupportInfo(properties.getDefaultPlatform());
+    }
+
+    /** 根据已配置的平台名称查询预签名能力，平台不存在时抛出异常。 */
+    public PresignedUrlSupportInfo getPresignedUrlSupportInfo(String platform) {
+        FileStorage storage = self.getFileStorageVerify(platform);
+        return self.getPresignedUrlSupportInfo(storage);
+    }
+
+    /** 通过切面查询指定适配器的预签名能力，空适配器视为未声明支持。 */
+    public PresignedUrlSupportInfo getPresignedUrlSupportInfo(FileStorage storage) {
+        if (storage == null) return PresignedUrlSupportInfo.notSupport();
+        return new GetPresignedUrlSupportInfoAspectChain(aspectList, FileStorage::getPresignedUrlSupportInfo)
+                .next(storage);
     }
 
     /**

@@ -50,6 +50,7 @@ import io.github.yilers.x.file.storage.core.get.*;
 import io.github.yilers.x.file.storage.core.platform.AzureBlobStorageFileStorageClientFactory.AzureBlobStorageClient;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlPretreatment;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlResult;
+import io.github.yilers.x.file.storage.core.presigned.PresignedUrlSupportInfo;
 import io.github.yilers.x.file.storage.core.upload.*;
 import io.github.yilers.x.file.storage.core.util.KebabCaseInsensitiveMap;
 import io.github.yilers.x.file.storage.core.util.Tools;
@@ -618,6 +619,19 @@ public class AzureBlobStorageFileStorage implements FileStorage {
         } catch (Exception e) {
             throw ExceptionFactory.downloadTh(fileInfo, platform, e);
         }
+    }
+
+    private boolean hasPermission(String method, String permission) {
+        String value = methodToPermissionMap == null ? null : methodToPermissionMap.get(method);
+        return value != null && value.contains(permission);
+    }
+
+    @Override
+    public PresignedUrlSupportInfo getPresignedUrlSupportInfo() {
+        return new PresignedUrlSupportInfo()
+                .setIsSupportDownload(hasPermission("GET", "r"))
+                .setIsSupportUpload(hasPermission("PUT", "w"))
+                .setIsSupportDelete(hasPermission("DELETE", "d"));
     }
 
     @Override
