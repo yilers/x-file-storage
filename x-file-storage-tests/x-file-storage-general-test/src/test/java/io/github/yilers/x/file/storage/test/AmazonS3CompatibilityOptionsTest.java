@@ -1,6 +1,7 @@
 package io.github.yilers.x.file.storage.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -8,9 +9,13 @@ import io.github.yilers.x.file.storage.core.FileStorageProperties.AmazonS3Config
 import io.github.yilers.x.file.storage.core.FileStorageProperties.AmazonS3V2Config;
 import io.github.yilers.x.file.storage.core.platform.AmazonS3FileStorageClientFactory;
 import io.github.yilers.x.file.storage.core.platform.AmazonS3V2FileStorageClientFactory;
+import io.github.yilers.x.file.storage.spring.SpringFileStorageProperties.SpringAmazonS3V2Config;
 import java.time.Duration;
 import java.util.Date;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.context.properties.bind.Bindable;
+import org.springframework.boot.context.properties.bind.Binder;
+import org.springframework.boot.context.properties.source.MapConfigurationPropertySource;
 import software.amazon.awssdk.core.checksums.RequestChecksumCalculation;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
@@ -47,6 +52,42 @@ class AmazonS3CompatibilityOptionsTest {
             assertEquals("s3.example.test", signed.url().getHost());
             assertEquals("/test-bucket/hello.txt", signed.url().getPath());
             assertTrue(signed.isBrowserExecutable());
+        } finally {
+            factory.close();
+        }
+    }
+
+    @Test
+    void bindsSigningEndpointSeparately() {
+        String key = "dromara.x-file-storage.amazon-s3-v2[0]";
+        MapConfigurationPropertySource source = new MapConfigurationPropertySource();
+        source.put(key + ".end-point", ENDPOINT);
+        source.put(key + ".presigned-end-point", "https://files.example.test");
+        SpringAmazonS3V2Config config = new Binder(source)
+                .bind(key, Bindable.of(SpringAmazonS3V2Config.class))
+                .get();
+        assertEquals(ENDPOINT, config.getEndPoint());
+        assertEquals("https://files.example.test", config.getPresignedEndPoint());
+    }
+
+    @Test
+    void separatesSdkAndSigningEndpoints() {
+        AmazonS3V2FileStorageClientFactory factory = new AmazonS3V2FileStorageClientFactory(v2Config()
+                .setEndPoint(ENDPOINT)
+                .setPresignedEndPoint("https://files.example.test:9443")
+                .setPathStyleAccess(true));
+        try {
+            assertEquals(
+                    ENDPOINT,
+                    factory.getClient()
+                            .getClient()
+                            .serviceClientConfiguration()
+                            .endpointOverride()
+                            .get()
+                            .toString());
+            assertEquals("files.example.test:9443", signV2(factory).url().getAuthority());
+            assertEquals("https", signV2(factory).url().getProtocol());
+            assertSame(factory.getClient().getPresigner(), factory.getClient().getPresigner());
         } finally {
             factory.close();
         }
