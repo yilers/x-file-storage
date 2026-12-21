@@ -281,8 +281,13 @@ public class Check {
      * @param pre 生成预签名 URL 预处理器
      */
     public static void generatePresignedUrl(GeneratePresignedUrlPretreatment pre) {
-        if (pre.getPlatform() == null) throw new FileStorageRuntimeException("生成预签名 URL 失败，请传入 platform 参数");
+        if (StrUtil.isBlank(pre.getPlatform())) throw new FileStorageRuntimeException("生成预签名 URL 失败，请传入 platform 参数");
         if (pre.getExpiration() == null) throw new FileStorageRuntimeException("生成预签名 URL 失败，请传入 expiration 参数");
-        if (pre.getMethod() == null) throw new FileStorageRuntimeException("生成预签名 URL 失败，请传入 method 参数");
+        if (pre.getExpiration().getTime() <= System.currentTimeMillis())
+            throw new FileStorageRuntimeException("生成预签名 URL 失败，expiration 必须晚于当前时间");
+        if (pre.getMethod() == null || StrUtil.isBlank(pre.getMethod().toString()))
+            throw new FileStorageRuntimeException("生成预签名 URL 失败，请传入 method 参数");
+        if (StrUtil.isBlank(pre.getFilename()) && StrUtil.isBlank(pre.getPath()))
+            throw new FileStorageRuntimeException("生成预签名 URL 失败，请传入有效的对象路径");
     }
 }

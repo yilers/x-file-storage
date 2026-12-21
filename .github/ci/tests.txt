@@ -16,6 +16,7 @@ HashCalculatorTest
 HttpServletRequestUploadMd5Test
 MinioFileStorageClientFactoryTest
 MinioFileStorageUploadTest
+PresignedUrlContractTest
 RemoteInfoTest
 TencentCosGetFileTest
 ThumbnailOutputFormatTest

@@ -224,9 +224,9 @@ public class LogFileStorageAspect implements FileStorageAspect {
     @Override
     public GeneratePresignedUrlResult generatePresignedUrlAround(
             GeneratePresignedUrlAspectChain chain, GeneratePresignedUrlPretreatment pre, FileStorage fileStorage) {
-        log.info("对文件生成可以签名访问的 URL before -> {}", BeanUtil.beanToMap(pre, "fileStorageService"));
+        log.info("开始生成预签名 URL，平台 {}", fileStorage.getPlatform());
         GeneratePresignedUrlResult res = chain.next(pre, fileStorage);
-        log.info("对文件生成可以签名访问的 URL after -> {}", res);
+        log.info("对文件生成预签名 URL 结束，平台 {}", fileStorage.getPlatform());
         return res;
     }
 
@@ -238,7 +238,7 @@ public class LogFileStorageAspect implements FileStorageAspect {
             GenerateThPresignedUrlAspectChain chain, FileInfo fileInfo, Date expiration, FileStorage fileStorage) {
         log.info("对缩略图文件生成可以签名访问的 URL before -> {}", fileInfo);
         String res = chain.next(fileInfo, expiration, fileStorage);
-        log.info("对缩略图文件生成可以签名访问的 URL after -> {}", res);
+        log.info("对缩略图文件生成预签名 URL 结束，平台 {}", fileStorage.getPlatform());
         return res;
     }
 

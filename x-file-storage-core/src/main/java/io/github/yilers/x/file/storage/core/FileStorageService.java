@@ -16,8 +16,8 @@ import io.github.yilers.x.file.storage.core.get.ListFilesSupportInfo;
 import io.github.yilers.x.file.storage.core.get.RemoteFileInfo;
 import io.github.yilers.x.file.storage.core.move.MovePretreatment;
 import io.github.yilers.x.file.storage.core.platform.FileStorage;
+import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlActuator;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlPretreatment;
-import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlResult;
 import io.github.yilers.x.file.storage.core.recorder.FileRecorder;
 import io.github.yilers.x.file.storage.core.tika.ContentTypeDetect;
 import io.github.yilers.x.file.storage.core.upload.*;
@@ -256,14 +256,13 @@ public class FileStorageService {
      */
     public String generatePresignedUrl(FileInfo fileInfo, Date expiration) {
         if (fileInfo == null) return null;
-        GeneratePresignedUrlResult result = generatePresignedUrl()
+        GeneratePresignedUrlPretreatment request = generatePresignedUrl()
                 .setExpiration(expiration)
                 .setPlatform(fileInfo.getPlatform())
                 .setPath(fileInfo.getPath())
                 .setFilename(fileInfo.getFilename())
-                .setMethod(Constant.GeneratePresignedUrl.Method.GET)
-                .generatePresignedUrl();
-        return result == null ? null : result.getUrl();
+                .setMethod(Constant.GeneratePresignedUrl.Method.GET);
+        return new GeneratePresignedUrlActuator(request).executeDownload();
     }
 
     /**
@@ -273,14 +272,13 @@ public class FileStorageService {
      */
     public String generateThPresignedUrl(FileInfo fileInfo, Date expiration) {
         if (fileInfo == null) return null;
-        GeneratePresignedUrlResult result = generatePresignedUrl()
+        GeneratePresignedUrlPretreatment request = generatePresignedUrl()
                 .setExpiration(expiration)
                 .setPlatform(fileInfo.getPlatform())
                 .setPath(fileInfo.getPath())
                 .setFilename(fileInfo.getThFilename())
-                .setMethod(Constant.GeneratePresignedUrl.Method.GET)
-                .generatePresignedUrl();
-        return result == null ? null : result.getUrl();
+                .setMethod(Constant.GeneratePresignedUrl.Method.GET);
+        return new GeneratePresignedUrlActuator(request).executeDownload();
     }
 
     /**

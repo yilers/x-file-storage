@@ -3,18 +3,21 @@ package io.github.yilers.x.file.storage.core.presigned;
 import java.util.Map;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 import lombok.experimental.Accessors;
 
 /**
  * 生成预签名 URL 结果
  */
 @Data
+@ToString(onlyExplicitlyIncluded = true)
 @NoArgsConstructor
 @Accessors(chain = true)
 public class GeneratePresignedUrlResult {
     /**
      * 存储平台
      */
+    @ToString.Include
     private String platform;
     /**
      * 基础存储路径

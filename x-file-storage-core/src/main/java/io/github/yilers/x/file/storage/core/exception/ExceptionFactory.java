@@ -1,6 +1,5 @@
 package io.github.yilers.x.file.storage.core.exception;
 
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import io.github.yilers.x.file.storage.core.FileInfo;
 import io.github.yilers.x.file.storage.core.get.GetFilePretreatment;
@@ -242,8 +241,7 @@ public class ExceptionFactory {
      */
     public static FileStorageRuntimeException generatePresignedUrl(GeneratePresignedUrlPretreatment pre, Exception e) {
         return new FileStorageRuntimeException(
-                StrUtil.format(GENERATE_PRESIGNED_URL_MESSAGE_FORMAT, BeanUtil.beanToMap(pre, "fileStorageService")),
-                e);
+                StrUtil.format(GENERATE_PRESIGNED_URL_MESSAGE_FORMAT, "platform=" + pre.getPlatform()), e);
     }
 
     /**
