@@ -58,6 +58,37 @@ class PresignedUrlContractTest {
     }
 
     @Test
+    void requiresCompletePartParametersAndExplicitSupport() {
+        FileInfo info = new FileInfo("", "path/", "file").setPlatform("test").setUploadId("task");
+        GeneratePresignedUrlPretreatment part = service.generateUploadPartPresignedUrl(info)
+                .setExpiration(request().getExpiration());
+        assertThrows(FileStorageRuntimeException.class, part::generatePresignedUrl);
+        assertThrows(
+                FileStorageRuntimeException.class, () -> part.setPartNumber(0).generatePresignedUrl());
+        when(storage.getPresignedUrlSupportInfo()).thenReturn(PresignedUrlSupportInfo.notSupport());
+        assertThrows(
+                FileStorageRuntimeException.class, () -> part.setPartNumber(1).generatePresignedUrl());
+        when(storage.getPresignedUrlSupportInfo())
+                .thenReturn(new PresignedUrlSupportInfo().setIsSupportUploadPart(true));
+        when(storage.generatePresignedUrl(any()))
+                .thenReturn(new GeneratePresignedUrlResult().setUrl("https://example.test"));
+        GeneratePresignedUrlResult signed = part.generatePresignedUrl();
+        assertEquals("PUT", signed.getMethod());
+        assertEquals("task", signed.getUploadId());
+        assertEquals(1, signed.getPartNumber());
+        signed.getHeaders().put("HOST", "example.test");
+        signed.getHeaders().put("Content-Length", "10");
+        signed.getHeaders().put("Content-Type", "text/plain");
+        assertEquals(java.util.Collections.singletonMap("Content-Type", "text/plain"), signed.getClientHeaders());
+        assertEquals(3, signed.getHeaders().size());
+        assertFalse(signed.isBrowserCompatible());
+        signed.getHeaders().remove("Content-Length");
+        assertTrue(signed.isBrowserCompatible());
+        assertThrows(FileStorageRuntimeException.class, () -> part.putQueryParams("uploadId", "other")
+                .generatePresignedUrl());
+    }
+
+    @Test
     void distinguishesEmptyResultsFromLegacyDownloads() {
         assertThrows(FileStorageRuntimeException.class, () -> request().generatePresignedUrl());
         when(storage.isSupportPresignedUrl()).thenReturn(true);

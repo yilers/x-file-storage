@@ -2,6 +2,7 @@ package io.github.yilers.x.file.storage.core.presigned;
 
 import io.github.yilers.x.file.storage.core.FileStorageService;
 import io.github.yilers.x.file.storage.core.aspect.FileStorageAspect;
+import io.github.yilers.x.file.storage.core.exception.FileStorageRuntimeException;
 import io.github.yilers.x.file.storage.core.platform.FileStorage;
 import java.util.Date;
 import java.util.LinkedHashMap;
@@ -47,6 +48,58 @@ public class GeneratePresignedUrlPretreatment {
      * {@link io.github.yilers.x.file.storage.core.constant.Constant.GeneratePresignedUrl.Method}
      */
     private Object method;
+
+    /** 分片任务 ID，由初始化分片上传返回，不能与查询参数重复设置。 */
+    private String uploadId;
+
+    /** 分片编号，从 1 开始。 */
+    private Integer partNumber;
+
+    /** 初始化任务使用的基础路径，避免修改配置后签发另一个对象的 URL。 */
+    private String basePath;
+
+    /** 保证任务仍指向初始化时的存储目录，不能通过请求覆盖适配器的基础路径。 */
+    public void checkBasePath(String configured) {
+        if (basePath != null && !basePath.equals(configured))
+            throw new FileStorageRuntimeException("分片任务的 basePath 与当前平台配置不一致");
+    }
+
+    /** 为使用查询参数签名的厂商 SDK 生成副本，避免污染后续签名。 */
+    public Map<String, String> copyQueryParamsForPart() {
+        Map<String, String> params = new LinkedHashMap<>(getQueryParams());
+        if (isUploadPart()) {
+            params.put("uploadId", uploadId);
+            params.put("partNumber", partNumber.toString());
+        }
+        return params;
+    }
+
+    /** 判断是否使用统一分片上传签名入口。 */
+    public boolean isUploadPart() {
+        return uploadId != null && partNumber != null;
+    }
+    /** 将通用方法和历史 S3 操作名转换成 HTTP 动词；厂商自定义权限串无唯一对应方法时返回 null。 */
+    public String httpMethod() {
+        switch (String.valueOf(method).toUpperCase(java.util.Locale.ROOT)) {
+            case "UPLOADPART":
+                return "PUT";
+            case "CREATEMULTIPARTUPLOAD":
+            case "COMPLETEMULTIPARTUPLOAD":
+                return "POST";
+            case "ABORTMULTIPARTUPLOAD":
+                return "DELETE";
+            case "GET":
+            case "PUT":
+            case "POST":
+            case "HEAD":
+            case "OPTIONS":
+            case "DELETE":
+                return method.toString().toUpperCase(java.util.Locale.ROOT);
+            default:
+                return null;
+        }
+    }
+
     /**
      * 特殊操作符，可以直接传入字符串或对应存储平台支持的类型，仅华为云存储平台支持
      */

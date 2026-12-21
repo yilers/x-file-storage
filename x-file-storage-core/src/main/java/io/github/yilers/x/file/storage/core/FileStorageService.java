@@ -221,8 +221,10 @@ public class FileStorageService {
     /** 通过切面查询指定适配器的预签名能力，空适配器视为未声明支持。 */
     public PresignedUrlSupportInfo getPresignedUrlSupportInfo(FileStorage storage) {
         if (storage == null) return PresignedUrlSupportInfo.notSupport();
-        return new GetPresignedUrlSupportInfoAspectChain(aspectList, FileStorage::getPresignedUrlSupportInfo)
+        PresignedUrlSupportInfo support = new GetPresignedUrlSupportInfoAspectChain(
+                        aspectList, FileStorage::getPresignedUrlSupportInfo)
                 .next(storage);
+        return support == null ? PresignedUrlSupportInfo.notSupport() : support;
     }
 
     /**
@@ -269,6 +271,24 @@ public class FileStorageService {
     }
 
     /**
+     * 为已初始化的分片任务创建签名请求。请继续设置分片编号和过期时间。
+     * 每个分片使用独立的预处理器，浏览器以 PUT 发送原始分片内容。
+     *
+     * @param fileInfo 初始化任务返回的文件信息
+     * @return 分片预签名预处理器
+     */
+    public GeneratePresignedUrlPretreatment generateUploadPartPresignedUrl(FileInfo fileInfo) {
+        if (fileInfo == null || StrUtil.isBlank(fileInfo.getUploadId()))
+            throw new FileStorageRuntimeException("分片预签名需要有效的 fileInfo 和 uploadId");
+        return self.generatePresignedUrl(fileInfo.getPlatform())
+                .setBasePath(fileInfo.getBasePath())
+                .setPath(fileInfo.getPath())
+                .setFilename(fileInfo.getFilename())
+                .setUploadId(fileInfo.getUploadId())
+                .setMethod(Constant.GeneratePresignedUrl.Method.PUT);
+    }
+
+    /**
      * 对文件生成可以签名访问的 URL，无法生成则返回 null
      *
      * @param expiration 到期时间
@@ -290,7 +310,7 @@ public class FileStorageService {
      * @param expiration 到期时间
      */
     public String generateThPresignedUrl(FileInfo fileInfo, Date expiration) {
-        if (fileInfo == null) return null;
+        if (fileInfo == null || StrUtil.isBlank(fileInfo.getThFilename())) return null;
         GeneratePresignedUrlPretreatment request = generatePresignedUrl()
                 .setExpiration(expiration)
                 .setPlatform(fileInfo.getPlatform())
