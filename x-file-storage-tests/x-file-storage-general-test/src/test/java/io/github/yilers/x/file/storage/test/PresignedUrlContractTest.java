@@ -62,6 +62,8 @@ class PresignedUrlContractTest {
         FileInfo info = new FileInfo("", "path/", "file").setPlatform("test").setUploadId("task");
         GeneratePresignedUrlPretreatment part = service.generateUploadPartPresignedUrl(info)
                 .setExpiration(request().getExpiration());
+        assertThrows(FileStorageRuntimeException.class, () -> part.setUploadId(null));
+        assertEquals("task", part.getUploadId());
         assertThrows(FileStorageRuntimeException.class, part::generatePresignedUrl);
         assertThrows(
                 FileStorageRuntimeException.class, () -> part.setPartNumber(0).generatePresignedUrl());

@@ -52,6 +52,18 @@ public class GeneratePresignedUrlPretreatment {
     /** 分片任务 ID，由初始化分片上传返回，不能与查询参数重复设置。 */
     private String uploadId;
 
+    /**
+     * 绑定分片任务。已绑定的请求不能清空任务 ID，否则可能被解释为普通对象 PUT。
+     * @param uploadId 初始化任务返回的 ID
+     * @return 当前预处理器
+     */
+    public GeneratePresignedUrlPretreatment setUploadId(String uploadId) {
+        if ((uploadId != null && uploadId.trim().isEmpty()) || (this.uploadId != null && uploadId == null))
+            throw new FileStorageRuntimeException("已绑定的分片任务必须保留有效的 uploadId");
+        this.uploadId = uploadId;
+        return this;
+    }
+
     /** 分片编号，从 1 开始。 */
     private Integer partNumber;
 
