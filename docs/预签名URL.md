@@ -6,9 +6,9 @@
 
 目前仅 华为云 OBS、阿里云 OSS、七牛云 Kodo、腾讯云 COS、百度云 BOS、MinIO、Amazon S3、Amazon S3 V2、GoogleCloud Storage、Azure Blob Storage、火山引擎 TOS 平台支持
 
-## 3.0.2 开发版的预签名能力
+## 3.0.2 的预签名能力
 
-以下新增 API 需要 3.0.2 开发版。3.0.1 可继续使用下方的[基本用法](#基本用法)。签名表示临时授权，不能代替桶权限、跨域策略或实际连通性检查。
+以下新增 API 需要 3.0.2。3.0.1 可继续使用下方的[基本用法](#基本用法)。签名表示临时授权，不能代替桶权限、跨域策略或实际连通性检查。
 
 | 适配器 | GET | PUT 整文件 | PUT 分片 | DELETE | 单独签名端点 | 本次验证范围 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -257,7 +257,7 @@ String body = HttpRequest.of(uploadResult.getUrl())
 Assert.isTrue(StrUtil.isBlank(body), "生成上传预签名 URL 失败：{}", body);
 ```
 
-JS 写法（3.0.2 开发版，3.0.1 需自行核对原有 headers 中的浏览器受限头）
+JS 写法（3.0.2，3.0.1 需自行核对原有 headers 中的浏览器受限头）
 
 ```js
 let input = document.createElement('input')
@@ -270,7 +270,7 @@ input.oninput = async _ => {
     //使用 fetch 上传
     let response = await fetch(uploadResult.url, {
         method: 'PUT',
-        headers: uploadResult.clientHeaders, // 3.0.2 开发版
+        headers: uploadResult.clientHeaders, // 3.0.2
         body: file
     });
 

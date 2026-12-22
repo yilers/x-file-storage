@@ -11,14 +11,14 @@
 
 使用 JDK 8 或 Spring Boot 2.x 的项目建议选择 **3.x**。即使使用 X File Storage 3.x，Spring Boot 3.x 和 4.x 应用仍需 JDK 17 或更高版本。选用存储平台 SDK 时也需满足该 SDK 的 JDK 要求。
 
-当前开发 3.0.2，重点完善预签名和浏览器直传。后续计划保留 `3.x` 维护分支，并在 `main` 分支开发 4.x。详见[分支与维护计划](docs/社区版更新记录.md#分支与维护计划)。
+3.0.2 已发布，支持预签名分片上传和浏览器直传。后续计划保留 `3.x` 维护分支，并在 `main` 分支开发 4.x。详见[分支与维护计划](docs/社区版更新记录.md#分支与维护计划)。
 
 ### 从上游 2.3.0 迁移
 
 - 将 Maven `groupId` 从 `org.dromara.x-file-storage` 改为 `io.github.yilers`，模块的 `artifactId` 沿用原名。
 - 将应用中的 `org.dromara.x.file.storage` import 和类名字符串更新为 `io.github.yilers.x.file.storage`。
 - 继续使用 `dromara.x-file-storage` 配置前缀和原有配置项。升级时移除依赖树中的旧坐标，避免同一应用装配两套存储服务。
-- 当前示例使用 [3.0.1](https://github.com/yilers/x-file-storage/releases/tag/v3.0.1)。从 3.0.0 升级时，调用过 `RemoteFileInfo` 或 `RemoteDirInfo` 原始对象访问方法的项目需[迁移调用并重新编译](docs/基础功能.md#原始对象访问迁移)。
+- 当前示例使用 [3.0.2](https://github.com/yilers/x-file-storage/releases/tag/v3.0.2)。从 3.0.0 升级时，调用过 `RemoteFileInfo` 或 `RemoteDirInfo` 原始对象访问方法的项目需[迁移调用并重新编译](docs/基础功能.md#原始对象访问迁移)。
 
 [社区维护仓库](https://github.com/yilers/x-file-storage) · [问题反馈](https://github.com/yilers/x-file-storage/issues) · [安全漏洞报告](.github/SECURITY.md) · [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)
 
@@ -88,7 +88,7 @@ GitCode：https://gitcode.com/dromara/x-file-storage
 <dependency>
     <groupId>io.github.yilers</groupId>
     <artifactId>x-file-storage-spring</artifactId>
-    <version>3.0.1</version>
+    <version>3.0.2</version>
 </dependency>
 <!-- 引入 阿里云 OSS SDK，如果使用其它存储平台，就引入对应的 SDK  -->
 <dependency>

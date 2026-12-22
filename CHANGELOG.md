@@ -43,7 +43,9 @@
 - 2026-12-16 修复缩略图回调指定 `outputFormat` 时重复设置格式导致的异常，按输出图片更新扩展名，并支持 `setThumbnailSuffix("png")`。 [社区版 #7](https://github.com/yilers/x-file-storage/issues/7) · [复现与验证](docs/社区版更新记录.md#缩略图输出格式冲突)
 - 2026-12-16 更新腾讯云 COS、Google Cloud Storage、Azure Blob 和 Azure Data Lake 的构建版本与接入示例。Java 8、17 分平台验证通过，JDK 17 通用回归 80 项全部通过。业务项目仍需自行指定 SDK 版本。 [各平台验证范围与暂缓原因](docs/社区版更新记录.md#存储平台-sdk-升级与验证)
 
-## 3.0.2（开发中，未发布）
+## 3.0.2
+
+- 2026-12-22 已发布。[GitHub Release](https://github.com/yilers/x-file-storage/releases/tag/v3.0.2)
 
 - 2026-12-21 保留旧预签名和手动分片接口，新增按平台查询预签名能力的三个重载和切面。新增 `generateUploadPartPresignedUrl(FileInfo)`。签名结果增加 HTTP 方法、有效期、任务 ID、分片编号和客户端请求头。[能力表和迁移说明](docs/预签名URL.md) · [#9](https://github.com/yilers/x-file-storage/issues/9) · [#10](https://github.com/yilers/x-file-storage/issues/10)
 - 修复预签名空结果引发的空指针，校验失效时间，减少敏感参数进入日志。修复远程合并失败仍标记完成的问题，并防止自动合并截断的分片清单。[#8](https://github.com/yilers/x-file-storage/issues/8) · [#13](https://github.com/yilers/x-file-storage/issues/13)
