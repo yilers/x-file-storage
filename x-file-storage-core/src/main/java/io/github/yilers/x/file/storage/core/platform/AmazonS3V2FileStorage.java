@@ -18,19 +18,15 @@ import io.github.yilers.x.file.storage.core.copy.CopyPretreatment;
 import io.github.yilers.x.file.storage.core.exception.Check;
 import io.github.yilers.x.file.storage.core.exception.ExceptionFactory;
 import io.github.yilers.x.file.storage.core.exception.FileStorageRuntimeException;
-import io.github.yilers.x.file.storage.core.file.FileWrapper;
 import io.github.yilers.x.file.storage.core.get.*;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlPretreatment;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlResult;
 import io.github.yilers.x.file.storage.core.presigned.PresignedUrlSupportInfo;
 import io.github.yilers.x.file.storage.core.upload.*;
 import io.github.yilers.x.file.storage.core.util.KebabCaseInsensitiveMap;
-import io.github.yilers.x.file.storage.core.util.Tools;
-import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.time.Duration;
 import java.util.*;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import lombok.Getter;
@@ -99,6 +95,7 @@ public class AmazonS3V2FileStorage implements FileStorage {
         S3Client client = getClient().getClient(); // 使用 S3Client 替代 AmazonS3
         boolean useMultipartUpload = fileInfo.getSize() == null || fileInfo.getSize() >= multipartThreshold;
         String uploadId = null;
+        boolean objectUploaded = false;
         try (InputStreamPlus in = pre.getInputStreamPlus(false)) {
             if (useMultipartUpload) { // 分片上传
                 uploadId = client.createMultipartUpload(setMetadata(
@@ -110,7 +107,7 @@ public class AmazonS3V2FileStorage implements FileStorage {
                         .uploadId();
                 List<CompletedPart> partList = new ArrayList<>();
                 int i = 0;
-                AtomicLong progressSize = new AtomicLong();
+                long progressSize = 0;
                 if (listener != null) listener.start();
                 while (true) {
                     byte[] bytes = IoUtil.readBytes(in, multipartPartSize);
@@ -123,21 +120,13 @@ public class AmazonS3V2FileStorage implements FileStorage {
                                     ++i) // 设置分片号。每一个上传的分片都有一个分片号，取值范围是1~10000，如果超出此范围，AmazonS3将返回InvalidArgument错误码。
                             .contentLength((long) bytes.length)
                             .build();
-                    RequestBody body;
-                    if (listener != null) {
-                        body = RequestBody.fromInputStream(
-                                new InputStreamPlus(
-                                        new ByteArrayInputStream(bytes),
-                                        currentSize -> ProgressListener.quickProgress(
-                                                listener, progressSize.get() + currentSize, fileInfo.getSize())),
-                                bytes.length);
-                    } else {
-                        body = RequestBody.fromBytes(bytes);
-                    }
                     partList.add(CompletedPart.builder()
                             .partNumber(i)
-                            .eTag(client.uploadPart(part, body).eTag())
+                            .eTag(client.uploadPart(part, RequestBody.fromBytes(bytes))
+                                    .eTag())
                             .build());
+                    progressSize += bytes.length;
+                    ProgressListener.quickProgress(listener, progressSize, fileInfo.getSize());
                 }
                 client.completeMultipartUpload(CompleteMultipartUploadRequest.builder()
                         .bucket(bucketName)
@@ -149,15 +138,20 @@ public class AmazonS3V2FileStorage implements FileStorage {
                         .build());
                 if (listener != null) listener.finish();
             } else { // 普通上传
-                client.putObject(
-                        setMetadata(
-                                        PutObjectRequest.builder()
-                                                .bucket(bucketName)
-                                                .key(newFileKey),
-                                        fileInfo)
-                                .build(),
-                        RequestBody.fromInputStream(
-                                new InputStreamPlus(in, listener, fileInfo.getSize()), fileInfo.getSize()));
+                InputStreamPlus progress = new InputStreamPlus(in, listener, fileInfo.getSize());
+                progress.deferFinish();
+                try (S3UploadBody body = S3UploadBody.read(progress, fileInfo.getSize())) {
+                    client.putObject(
+                            setMetadata(
+                                            PutObjectRequest.builder()
+                                                    .bucket(bucketName)
+                                                    .key(newFileKey),
+                                            fileInfo)
+                                    .build(),
+                            body.requestBody);
+                    objectUploaded = true;
+                    progress.finish();
+                }
             }
             if (fileInfo.getSize() == null) fileInfo.setSize(in.getProgressSize());
             byte[] thumbnailBytes = pre.getThumbnailBytes();
@@ -176,14 +170,14 @@ public class AmazonS3V2FileStorage implements FileStorage {
             return true;
         } catch (Exception e) {
             try {
-                if (useMultipartUpload) {
+                if (uploadId != null) {
                     AbortMultipartUploadRequest abortRequest = AbortMultipartUploadRequest.builder()
                             .bucket(bucketName)
                             .key(newFileKey)
                             .uploadId(uploadId)
                             .build();
                     client.abortMultipartUpload(abortRequest);
-                } else {
+                } else if (objectUploaded) {
                     DeleteObjectRequest deleteRequest = DeleteObjectRequest.builder()
                             .bucket(bucketName)
                             .key(newFileKey)
@@ -226,25 +220,26 @@ public class AmazonS3V2FileStorage implements FileStorage {
         FileInfo fileInfo = pre.getFileInfo();
         String newFileKey = getFileKey(fileInfo);
         S3Client client = getClient().getClient();
-        FileWrapper partFileWrapper = pre.getPartFileWrapper();
-        Long partSize = partFileWrapper.getSize();
         try (InputStreamPlus in = pre.getInputStreamPlus()) {
-            // Amazon S3 比较特殊，上传分片必须传入分片大小，这里强制获取，可能会占用大量内存
-            if (partSize == null) partSize = partFileWrapper.getInputStreamMaskResetReturn(Tools::getSize);
-            UploadPartRequest partRequest = UploadPartRequest.builder()
-                    .bucket(bucketName)
-                    .key(newFileKey)
-                    .uploadId(fileInfo.getUploadId())
-                    .partNumber(pre.getPartNumber())
-                    .contentLength(partSize)
-                    .build();
-            UploadPartResponse partResponse = client.uploadPart(partRequest, RequestBody.fromInputStream(in, partSize));
-            FilePartInfo filePartInfo = new FilePartInfo(fileInfo);
-            filePartInfo.setETag(partResponse.eTag());
-            filePartInfo.setPartNumber(pre.getPartNumber());
-            filePartInfo.setPartSize(in.getProgressSize());
-            filePartInfo.setCreateTime(new Date());
-            return filePartInfo;
+            in.deferFinish();
+            try (S3UploadBody body =
+                    S3UploadBody.read(in, pre.getPartFileWrapper().getSize())) {
+                UploadPartRequest partRequest = UploadPartRequest.builder()
+                        .bucket(bucketName)
+                        .key(newFileKey)
+                        .uploadId(fileInfo.getUploadId())
+                        .partNumber(pre.getPartNumber())
+                        .contentLength(in.getProgressSize())
+                        .build();
+                UploadPartResponse partResponse = client.uploadPart(partRequest, body.requestBody);
+                in.finish();
+                FilePartInfo filePartInfo = new FilePartInfo(fileInfo);
+                filePartInfo.setETag(partResponse.eTag());
+                filePartInfo.setPartNumber(pre.getPartNumber());
+                filePartInfo.setPartSize(in.getProgressSize());
+                filePartInfo.setCreateTime(new Date());
+                return filePartInfo;
+            }
         } catch (Exception e) {
             throw ExceptionFactory.uploadPart(fileInfo, platform, e);
         }

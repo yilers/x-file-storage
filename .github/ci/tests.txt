@@ -3,6 +3,7 @@ AliyunOssCnamePresignedUrlTest
 AliyunOssSignatureVersionTest
 AmazonS3CompatibilityOptionsTest
 AmazonS3V2ChecksumConfigTest
+AmazonS3V2UploadRetryTest
 CompleteMultipartUploadMetadataTest
 FileAttributesTest
 FileDeleteSafetyTest
