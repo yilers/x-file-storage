@@ -28,22 +28,22 @@ Solon 会自动装配 `SolonFileStorageProperties`。平台选项与 Spring 共�
 
 ## 3.0.2 开发版的 S3 V2 签名端点
 
-使用 Solon 2.8.4 的 `PropsConverterExt` 独立转换配置时，以下驼峰属性能分别读取内外网地址。短横线形式的列表键在同一测试中得到空列表，完整应用的 `app.yml` 注入行为仍待核实。[社区版 #16](https://github.com/yilers/x-file-storage/issues/16)
+在 JDK 17 上通过 `Solon.start` 启动 Solon 2.8.4 应用并加载 `solon.config.yaml`。项目插件通过 `@Inject` 读取下方短横线形式的配置，两个端点分别绑定，启用的平台可通过 `FileStorageService.getFileStorageVerify(platform)` 获取。[社区版 #16](https://github.com/yilers/x-file-storage/issues/16)
 
 ```yaml
 dromara:
   x-file-storage:
-    amazonS3V2:
+    amazon-s3-v2:
       - platform: rustfs-1
-        enableStorage: true
-        endPoint: http://rustfs:9000
-        presignedEndPoint: https://files.example.com
-        pathStyleAccess: true
-        requestChecksumCalculation: WHEN_REQUIRED
+        enable-storage: true
+        end-point: http://rustfs:9000
+        presigned-end-point: https://files.example.com
+        path-style-access: true
+        request-checksum-calculation: WHEN_REQUIRED
         region: us-east-1
-        bucketName: files
-        accessKey: ${RUSTFS_ACCESS_KEY}
-        secretKey: ${RUSTFS_SECRET_KEY}
+        bucket-name: files
+        access-key: ${RUSTFS_ACCESS_KEY}
+        secret-key: ${RUSTFS_SECRET_KEY}
 ```
 
 ## 原有平台配置示例

@@ -39,7 +39,7 @@ boolean canResume = directPart && multipart.getIsSupport() && multipart.getIsSup
 
 ### RustFS 接入
 
-通过 Amazon S3 V2 适配器接入，业务项目按[快速入门](快速入门.md)引入 AWS SDK V2。以下 Spring Boot 示例假定后端与 RustFS 使用同一 Docker 网络，外部 HTTPS 由反向代理提供。Solon 项目另见[驼峰配置示例](在Solon中使用.md)。
+通过 Amazon S3 V2 适配器接入，业务项目按[快速入门](快速入门.md)引入 AWS SDK V2。以下 Spring Boot 示例假定后端与 RustFS 使用同一 Docker 网络，外部 HTTPS 由反向代理提供。Solon 项目另见[Solon 配置示例](在Solon中使用.md)。
 
 ```yaml
 dromara:

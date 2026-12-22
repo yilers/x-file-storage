@@ -49,4 +49,4 @@
 - 修复预签名空结果引发的空指针，校验失效时间，减少敏感参数进入日志。修复远程合并失败仍标记完成的问题，并防止自动合并截断的分片清单。[#8](https://github.com/yilers/x-file-storage/issues/8) · [#13](https://github.com/yilers/x-file-storage/issues/13)
 - Amazon S3 V2 改用 SDK 结构化分片参数，新增 `presigned-end-point`，支持 RustFS 内外网分离。[#11](https://github.com/yilers/x-file-storage/issues/11) · [#12](https://github.com/yilers/x-file-storage/issues/12)
 - 新增 [RustFS 可选集成测试和浏览器示例](x-file-storage-tests/rustfs/README.md)。MinIO、阿里云 OSS、腾讯云 COS 已通过本地 SDK 分片签名测试，尚未验证对应云端上传。[#14](https://github.com/yilers/x-file-storage/issues/14) · [#15](https://github.com/yilers/x-file-storage/issues/15)
-- 补充 Solon 2.8.4 独立属性转换的驼峰示例，完整应用绑定仍待核实。[#16](https://github.com/yilers/x-file-storage/issues/16)
+- 实测 Solon 2.8.4 完整应用通过 app.yml 绑定内外网端点，并成功注册 S3 V2 平台。[#16](https://github.com/yilers/x-file-storage/issues/16)
