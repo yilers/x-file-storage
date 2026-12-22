@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RustFS 浏览器直传验证</title>
+<style>
+body{font:16px/1.7 system-ui,sans-serif;max-width:42rem;margin:3rem auto;padding:0 1rem;color:#162c3a}
+textarea,button,input{font:inherit;display:block;margin:.5rem 0 1rem}
+textarea{box-sizing:border-box;width:100%;font:14px monospace;padding:.75rem}
+button{background:#006452;color:white;border:0;padding:.6rem 1.2rem;border-radius:6px}
+output{overflow-wrap:anywhere}
+</style>
+<h1>RustFS 浏览器直传验证</h1>
+<p>仅使用可信测试环境的签名。粘贴单个 PUT、GET 或分片 PUT 的结果 JSON。上传分片时请选择对应的分片文件，页面不会自动切片。</p>
+<label>预签名结果<textarea id="signed" rows="7" autocomplete="off" spellcheck="false"></textarea></label>
+<label>PUT 请求体<input type="file" id="file"></label>
+<button id="send">发送请求</button>
+<output id="status" aria-live="polite"></output>
+<script>
+async function directRequest(result, file) {
+  if (!['GET', 'PUT'].includes(result.method)) throw Error('示例只支持 GET 和 PUT')
+  if (result.method === 'PUT' && !file) throw Error('请选择要上传的内容')
+  if (result.browserCompatible === false) throw Error('该签名包含浏览器无法设置的请求头')
+  const response = await fetch(result.url, {
+    method: result.method,
+    headers: result.clientHeaders || {},
+    body: result.method === 'PUT' ? file : undefined,
+    credentials: 'omit',
+    redirect: 'error',
+    referrerPolicy: 'no-referrer'
+  })
+  if (!response.ok) throw Error('HTTP ' + response.status)
+  return response
+}
+const output = document.querySelector('#status')
+document.querySelector('#send').onclick = async function () {
+  this.disabled = true
+  output.textContent = '请求中…'
+  const input = document.querySelector('#signed')
+  try {
+    const result = JSON.parse(input.value)
+    input.value = ''
+    const response = await directRequest(result, document.querySelector('#file').files[0])
+    if (result.method === 'GET') {
+      const content = await response.blob()
+      output.textContent = '已下载 ' + content.size + ' 字节'
+    } else {
+      const etag = response.headers.get('ETag')
+      output.textContent = etag ? '上传成功，ETag ' + etag : '上传成功，但未读取到 ETag，请检查 CORS'
+    }
+  } catch (e) {
+    output.textContent = e instanceof SyntaxError ? '请输入合法的 JSON' : '请求失败，请检查签名、有效期和跨域规则'
+  } finally { this.disabled = false }
+}
+</script>
+</html>

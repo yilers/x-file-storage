@@ -20,6 +20,7 @@ import io.github.yilers.x.file.storage.core.file.FileWrapper;
 import io.github.yilers.x.file.storage.core.get.*;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlPretreatment;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlResult;
+import io.github.yilers.x.file.storage.core.presigned.PresignedUrlSupportInfo;
 import io.github.yilers.x.file.storage.core.upload.*;
 import io.github.yilers.x.file.storage.core.util.KebabCaseInsensitiveMap;
 import io.github.yilers.x.file.storage.core.util.Tools;
@@ -523,12 +524,22 @@ public class MinioFileStorage implements FileStorage {
     }
 
     @Override
+    public PresignedUrlSupportInfo getPresignedUrlSupportInfo() {
+        return new PresignedUrlSupportInfo()
+                .setIsSupportDownload(true)
+                .setIsSupportUpload(true)
+                .setIsSupportDelete(true)
+                .setIsSupportUploadPart(true);
+    }
+
+    @Override
     public boolean isSupportPresignedUrl() {
         return true;
     }
 
     @Override
     public GeneratePresignedUrlResult generatePresignedUrl(GeneratePresignedUrlPretreatment pre) {
+        pre.checkBasePath(basePath);
         try {
             String fileKey = getFileKey(new FileInfo(basePath, pre.getPath(), pre.getFilename()));
             Map<String, String> headers = new HashMap<>(pre.getHeaders());
@@ -536,7 +547,7 @@ public class MinioFileStorage implements FileStorage {
                     .collect(Collectors.toMap(
                             e -> e.getKey().startsWith("x-amz-meta-") ? e.getKey() : "x-amz-meta-" + e.getKey(),
                             Map.Entry::getValue)));
-            HashMap<String, String> queryParam = new HashMap<>(pre.getQueryParams());
+            java.util.Map<String, String> queryParam = pre.copyQueryParamsForPart();
             pre.getResponseHeaders().forEach((k, v) -> queryParam.put("response-" + k.toLowerCase(), v));
             GetPresignedObjectUrlArgs args = GetPresignedObjectUrlArgs.builder()
                     .bucket(bucketName)

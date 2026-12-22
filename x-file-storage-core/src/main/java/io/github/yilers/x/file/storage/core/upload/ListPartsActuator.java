@@ -4,6 +4,7 @@ import io.github.yilers.x.file.storage.core.FileStorageService;
 import io.github.yilers.x.file.storage.core.aspect.FileStorageAspect;
 import io.github.yilers.x.file.storage.core.aspect.ListPartsAspectChain;
 import io.github.yilers.x.file.storage.core.exception.Check;
+import io.github.yilers.x.file.storage.core.exception.FileStorageRuntimeException;
 import io.github.yilers.x.file.storage.core.platform.FileStorage;
 import java.util.ArrayList;
 import java.util.List;
@@ -58,13 +59,17 @@ public class ListPartsActuator {
                             tempPre.setPartNumberMarker(partNumberMarker);
                             FilePartInfoList tempList = _fileStorage.listParts(tempPre);
                             list.getList().addAll(tempList.getList());
-                            residuePartNum = residuePartNum - supportMaxParts;
-                            partNumberMarker = tempList.getNextPartNumberMarker();
-                            if (residuePartNum <= 0 || !tempList.getIsTruncated()) {
+                            // 服务端可能少返回分片。按实际条数扣减，防止把部分清单当作完整结果。
+                            residuePartNum -= tempList.getList().size();
+                            Integer next = tempList.getNextPartNumberMarker();
+                            if (residuePartNum <= 0 || !Boolean.TRUE.equals(tempList.getIsTruncated())) {
                                 list.setNextPartNumberMarker(tempList.getNextPartNumberMarker());
                                 list.setIsTruncated(tempList.getIsTruncated());
                                 break;
                             }
+                            if (next == null || (partNumberMarker != null && next <= partNumberMarker))
+                                throw new FileStorageRuntimeException("分片列表已截断，但平台未返回有效的下一页标记");
+                            partNumberMarker = next;
                         }
                         return list;
                     }

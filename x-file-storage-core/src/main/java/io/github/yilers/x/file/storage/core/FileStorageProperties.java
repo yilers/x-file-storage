@@ -614,6 +614,9 @@ public class FileStorageProperties {
 
         private String endPoint;
 
+        /** 浏览器访问对象存储时的签名端点。为空则沿用 endPoint，不影响普通 SDK 请求和 domain。 */
+        private String presignedEndPoint;
+
         /**
          * 是否强制使用路径式寻址。留空采用 SDK 默认策略。
          */

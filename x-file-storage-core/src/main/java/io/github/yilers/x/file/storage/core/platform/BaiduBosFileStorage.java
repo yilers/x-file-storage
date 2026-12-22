@@ -24,6 +24,7 @@ import io.github.yilers.x.file.storage.core.file.FileWrapper;
 import io.github.yilers.x.file.storage.core.get.*;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlPretreatment;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlResult;
+import io.github.yilers.x.file.storage.core.presigned.PresignedUrlSupportInfo;
 import io.github.yilers.x.file.storage.core.upload.*;
 import io.github.yilers.x.file.storage.core.util.Tools;
 import java.io.ByteArrayInputStream;
@@ -426,6 +427,14 @@ public class BaiduBosFileStorage implements FileStorage {
             BeanUtil.copyProperties(fileInfo.getThMetadata(), metadata, copyOptions);
         }
         return metadata;
+    }
+
+    @Override
+    public PresignedUrlSupportInfo getPresignedUrlSupportInfo() {
+        return new PresignedUrlSupportInfo()
+                .setIsSupportDownload(true)
+                .setIsSupportUpload(true)
+                .setIsSupportDelete(true);
     }
 
     @Override

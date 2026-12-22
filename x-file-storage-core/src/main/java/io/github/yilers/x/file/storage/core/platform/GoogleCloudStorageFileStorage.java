@@ -27,6 +27,7 @@ import io.github.yilers.x.file.storage.core.exception.FileStorageRuntimeExceptio
 import io.github.yilers.x.file.storage.core.get.*;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlPretreatment;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlResult;
+import io.github.yilers.x.file.storage.core.presigned.PresignedUrlSupportInfo;
 import io.github.yilers.x.file.storage.core.upload.*;
 import io.github.yilers.x.file.storage.core.util.Tools;
 import java.io.ByteArrayInputStream;
@@ -583,6 +584,14 @@ public class GoogleCloudStorageFileStorage implements FileStorage {
         } catch (Exception e) {
             throw ExceptionFactory.setThFileAcl(fileInfo, oAcl, platform, e);
         }
+    }
+
+    @Override
+    public PresignedUrlSupportInfo getPresignedUrlSupportInfo() {
+        return new PresignedUrlSupportInfo()
+                .setIsSupportDownload(true)
+                .setIsSupportUpload(true)
+                .setIsSupportDelete(true);
     }
 
     @Override

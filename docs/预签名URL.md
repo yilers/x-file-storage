@@ -6,6 +6,117 @@
 
 目前仅 华为云 OBS、阿里云 OSS、七牛云 Kodo、腾讯云 COS、百度云 BOS、MinIO、Amazon S3、Amazon S3 V2、GoogleCloud Storage、Azure Blob Storage、火山引擎 TOS 平台支持
 
+## 3.0.2 开发版的预签名能力
+
+以下新增 API 需要 3.0.2 开发版。3.0.1 可继续使用下方的[基本用法](#基本用法)。签名表示临时授权，不能代替桶权限、跨域策略或实际连通性检查。
+
+| 适配器 | GET | PUT 整文件 | PUT 分片 | DELETE | 单独签名端点 | 本次验证范围 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Amazon S3 V2（含 RustFS） | 是 | 是 | 是 | 是 | 是 | RustFS 实际读写和分片，未连接 AWS 云端 |
+| MinIO | 是 | 是 | 是 | 是 | 否 | 原生 SDK 本地分片签名 |
+| 阿里云 OSS | 是 | 是 | 是 | 未声明 | 否 | 原生 SDK 本地分片签名 |
+| 腾讯云 COS | 是 | 是 | 是 | 是 | 否 | 原生 SDK 本地分片签名 |
+| 七牛云 Kodo | 是 | 否 | 否 | 否 | 否 | GET 限制与能力查询 |
+| Amazon S3 V1、华为云 OBS、百度云 BOS、Google Cloud Storage、火山引擎 TOS | 是 | 是 | 否 | 是 | 否 | 核对现有实现和文档，未做云端联调 |
+| Azure Blob Storage | 按配置 | 按配置 | 否 | 按配置 | 否 | 根据 methodToPermissionMap 判断默认读、写、删除权限 |
+| 本地、本地增强、FTP、SFTP、WebDAV、FastDFS、Go-FastDFS、MongoDB GridFS、又拍云 USS | 否 | 否 | 否 | 否 | 否 | 框架未提供这些平台的预签名实现 |
+
+表格表示框架声明的能力。“否”表示本版没有统一入口，不限制厂商自身能力。所有平台的 POST Policy 均未实现。普通 POST、手动分片和预签名分片是不同能力。
+
+### 能力查询与兼容性
+
+```java
+PresignedUrlSupportInfo support = fileStorageService.getPresignedUrlSupportInfo("rustfs-1");
+boolean directPut = support.getIsSupportUpload();
+boolean directPart = support.getIsSupportUploadPart();
+MultipartUploadSupportInfo multipart = fileStorageService.isSupportMultipartUpload("rustfs-1");
+boolean canResume = directPart && multipart.getIsSupport() && multipart.getIsSupportListParts();
+```
+
+无参时查询默认平台，也可传入 `FileStorage`。自定义适配器可覆盖 `FileStorage.getPresignedUrlSupportInfo()`，切面可实现 `getPresignedUrlSupportInfoAround`。旧版 `isSupportPresignedUrl()` 和原有签名方法保留。旧适配器未声明的新能力默认为 false，普通签名仍走原路径。
+
+链式调用遇到空结果、不支持的操作、无效参数或签名失败时抛出框架异常。原有文件和缩略图快捷下载方法仍允许空结果返回 null。不要依赖抛出的异常包含签名参数。
+
+### RustFS 接入
+
+通过 Amazon S3 V2 适配器接入，业务项目按[快速入门](快速入门.md)引入 AWS SDK V2。以下 Spring Boot 示例假定后端与 RustFS 使用同一 Docker 网络，外部 HTTPS 由反向代理提供。Solon 项目另见[Solon 配置示例](在Solon中使用.md)。
+
+```yaml
+dromara:
+  x-file-storage:
+    amazon-s3-v2:
+      - platform: rustfs-1
+        enable-storage: true
+        access-key: ${RUSTFS_ACCESS_KEY}
+        secret-key: ${RUSTFS_SECRET_KEY}
+        region: us-east-1
+        end-point: http://rustfs:9000
+        presigned-end-point: https://files.example.com
+        bucket-name: files
+        domain: https://files.example.com/files/
+        base-path: uploads/
+        path-style-access: true
+        request-checksum-calculation: WHEN_REQUIRED
+```
+
+- `end-point` 用于 SDK 操作，包括初始化、列举、合并和取消。签名器优先使用 `presigned-end-point`，为空时回退到 `end-point`。`domain` 只影响普通文件访问地址。
+- Nginx、Caddy 转发时保留签名时的 Host 和非默认端口、原始路径编码及完整查询参数。不要改写桶路径、替换已签名的域名或重定向。Nginx 可使用 `proxy_set_header Host $http_host` 和不附加 URI 的 `proxy_pass`。外部使用 HTTPS，并设置合适的请求体大小与超时。
+- `WHEN_REQUIRED` 控制 SDK 请求校验和策略。不要假定签名器使用完全相同的策略，也不要删除 SDK 已签入的校验头。需要校验和时，确保请求体和签名值一致。
+
+### 浏览器上传和下载
+
+```java
+Date expires = new Date(System.currentTimeMillis() + 10 * 60 * 1000L);
+GeneratePresignedUrlResult put = fileStorageService.generatePresignedUrl("rustfs-1")
+        .setMethod("PUT").setPath("docs/").setFilename("demo.pdf")
+        .putHeaders("Content-Type", "application/pdf")
+        .setExpiration(expires).generatePresignedUrl();
+GeneratePresignedUrlResult get = fileStorageService.generatePresignedUrl("rustfs-1")
+        .setMethod("GET").setPath("docs/").setFilename("demo.pdf")
+        .setExpiration(expires).generatePresignedUrl();
+```
+
+将需要的 `url`、`method`、`expiration`、`clientHeaders`、`browserCompatible` 和分片标识交给可信客户端。保留的 `headers` 供原有调用方使用，各 SDK 返回的内容可能不同。`clientHeaders` 是浏览器可设置的副本。浏览器根据地址和请求体设置 Host 和 Content-Length，不能伪造它们。若 `browserCompatible` 为 false，请重新生成适合浏览器的签名或使用原生客户端。该标志不验证 CORS。
+
+```js
+async function upload(signed, bytes) {
+  if (signed.method !== 'PUT' || !signed.browserCompatible) throw Error('签名不适合浏览器 PUT')
+  const response = await fetch(signed.url, {
+    method: signed.method, headers: signed.clientHeaders,
+    body: bytes, credentials: 'omit', redirect: 'error'
+  })
+  if (!response.ok) throw Error('上传失败 ' + response.status)
+  return response.headers.get('ETag')
+}
+```
+
+直接发送 File、Blob 或分片字节。使用 FormData 会改变请求体。CORS 需允许实际页面来源、PUT、GET 和必要的请求头（包括 Content-Type 和所需的 x-amz-*），允许 OPTIONS 预检并暴露 ETag。GET 成功后可用 `response.blob()` 读取内容。
+
+### 预签名分片与断点续传
+
+```java
+FileInfo task = fileStorageService.initiateMultipartUpload()
+        .setPlatform("rustfs-1").setPath("video/")
+        .setOriginalFilename("demo.mp4").setContentType("video/mp4").init();
+
+GeneratePresignedUrlResult part = fileStorageService.generateUploadPartPresignedUrl(task)
+        .setPartNumber(1).setExpiration(expires).generatePresignedUrl();
+
+// 中断恢复时重新列举。核对期望的分片编号、大小和 ETag 后只补传缺失的分片。
+FilePartInfoList remote = fileStorageService.listParts(task).listParts();
+```
+
+1. 由服务端保存初始化返回的文件信息，使用实际保存的文件名和原始 uploadId。每个分片使用独立的预处理器。S3 分片编号为 1 到 10000，除最后一片外每片至少 5 MiB。PUT 只发送该片数据，例如 `file.slice(start, end)`。
+2. 浏览器直接上传不经过 `UploadPartActuator`，不会触发 `FileRecorder.saveFilePart()`。保留成功返回的 ETag。重新上传同一编号会替换该分片。不要把 ETag 当作整文件 MD5。
+3. 远端已有分片不一定齐全。应用需核对预期清单；可将已核对且按编号排列的 `List<FilePartInfo>` 通过 `fileStorageService.completeMultipartUpload(task).setPartInfoList(parts).complete()` 提交。平台支持列举且已确认完整时可使用 `fileStorageService.completeMultipartUpload(task).complete()` 自动获取清单。自动列举仍被截断时框架拒绝合并。
+4. 放弃任务时执行 `fileStorageService.abortMultipartUpload(task).abort()`。初始化、合并、取消均走后端 SDK，3.0.2 没有新增这些操作的浏览器接口。S3 V2 历史操作名仍可用，旧 `UploadPart` 查询参数会转换为 SDK 字段。使用新入口时不要再重复提供同名参数。
+
+### 授权与测试
+
+有效期内 URL 可能多次使用，同名 PUT 可能覆盖文件。签发前限制桶、目标路径、方法及有效期，不要将长期凭据、任意前端请求头或查询参数直接带入签名。实际有效期还受凭证和存储策略限制。禁止在日志、错误页或监控中记录完整 URL，生产环境关闭 SDK 的 HTTP 报文调试日志。
+
+[本地 RustFS 启动、自动化测试和浏览器页面](https://github.com/yilers/x-file-storage/tree/main/x-file-storage-tests/rustfs) · [AWS 预签名说明](https://docs.aws.amazon.com/AmazonS3/latest/userguide/using-presigned-url.html) · [S3 分片限制](https://docs.aws.amazon.com/AmazonS3/latest/userguide/qfacts.html)
+
 ## 基本用法
 
 基本的下载用法，`2.2.0` 之前的版本仅支持这种用法，仅能生成用于访问或下载的 URL
@@ -17,14 +128,8 @@ boolean supportPresignedUrl = fileStorageService.isSupportPresignedUrl(storage);
 
 //快速生成用于访问或下载的 URL ，有效期为1小时
 String presignedUrl = fileStorageService.generatePresignedUrl(fileInfo, DateUtil.offsetHour(new Date(), 1));
-System.out.
-
-println("文件授权访问地址："+presignedUrl);
 
 String thPresignedUrl = fileStorageService.generateThPresignedUrl(fileInfo, DateUtil.offsetHour(new Date(), 1));
-System.out.
-
-println("缩略图文件授权访问地址："+thPresignedUrl);
 ```
 
 ## 高级用法
@@ -40,7 +145,7 @@ println("缩略图文件授权访问地址："+thPresignedUrl);
 | 百度云 BOS             | 支持 GET、PUT、DELETE、HEAD                                                                                             | [查看](https://cloud.baidu.com/doc/BOS/s/Wl60p2b61)                                                                                     |
 | MinIO               | 支持 GET、POST、PUT、DELETE、HEAD                                                                                        | [查看](https://min.io/docs/minio/linux/developers/java/API.html#getPresignedObjectUrl)                                                  |
 | Amazon S3           | 支持 GET、POST、PUT、DELETE、HEAD                                                                                        | [查看](https://docs.aws.amazon.com/zh_cn/AmazonS3/latest/userguide/using-presigned-url.html)                                            |
-| Amazon S3 V2        | 支持 GET、PUT、DELETE、CreateMultipartUpload、CompleteMultipartUpload、AbortMultipartUpload、UploadPart                    | [查看](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/examples-s3-presign.html)                                        |
+| Amazon S3 V2        | 支持 GET、PUT、DELETE、UploadPart。初始化、合并和取消建议使用后端 SDK                    | [查看](https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/examples-s3-presign.html)                                        |
 | GoogleCloud Storage | 支持 GET、POST、PUT、DELETE、HEAD                                                                                        | [查看](https://cloud.google.com/storage/docs/access-control/signed-urls?hl=zh-cn)                                                       |
 | Azure Blob Storage  | 默认支持 GET、PUT、DELETE  ，可在配置文件中通过 methodToPermissionMap 参数自行扩展                                                       | [查看](https://learn.microsoft.com/zh-cn/azure/storage/blobs/sas-service-create-java)                                                   |
 | 火山引擎 TOS            | 支持 GET、PUT、DELETE、HEAD                                                                                             | [查看](https://www.volcengine.com/docs/6349/74839)                                                                                      |
@@ -130,7 +235,7 @@ GeneratePresignedUrlResult uploadResult = fileStorageService
                 .putQueryParams("admin", "123456") //设置自定义查询参数，不需要可省略
                 .generatePresignedUrl();
 Assert.notNull(uploadResult, "生成上传预签名 URL 失败！");
-log.info("生成上传预签名 URL 结果：{}", uploadResult);
+
 ```
 
 **第二步：**
@@ -152,24 +257,21 @@ String body = HttpRequest.of(uploadResult.getUrl())
 Assert.isTrue(StrUtil.isBlank(body), "生成上传预签名 URL 失败：{}", body);
 ```
 
-JS 写法
+JS 写法（3.0.2 开发版，3.0.1 需自行核对原有 headers 中的浏览器受限头）
 
 ```js
 let input = document.createElement('input')
 input.type = 'file'
 input.accept = '.jpg'
 input.oninput = async _ => {
-    console.log(input.files)
     let file = input.files[0]
 
+    if (!uploadResult.browserCompatible) throw Error("请先确认签名适用于浏览器")
     //使用 fetch 上传
     let response = await fetch(uploadResult.url, {
         method: 'PUT',
-        headers: uploadResult.headers,
-        body: file,
-        onProgress: (progress) => {
-            console.log(`上传进度: ${Math.round((progress.loaded / progress.total) * 100)}%`);
-        }
+        headers: uploadResult.clientHeaders, // 3.0.2 开发版
+        body: file
     });
 
     //验证是否上传成功

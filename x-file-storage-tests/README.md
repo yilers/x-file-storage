@@ -6,6 +6,10 @@ mvn clean package -P test
 # IDEA 开发时包含测试模块
 ![](https://cdn.0512.host/images/20231026/101354393-x7d.png)
 
+## 可选的 RustFS 集成验证
+
+[启动测试环境并验证预签名直传](rustfs/README.md)。需要独立测试实例，默认不执行。
+
 ## 持续集成
 
 [GitHub Actions 工作流](../.github/workflows/ci.yml) 在向 `main` 提交代码、向 `main` 发起或更新 PR 时运行。也可以在 Actions 页面选择 CI 手动触发。四组任务独立运行，均无需存储平台账号和发布密钥。

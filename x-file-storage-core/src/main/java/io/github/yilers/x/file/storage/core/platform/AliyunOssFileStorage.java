@@ -20,6 +20,7 @@ import io.github.yilers.x.file.storage.core.file.FileWrapper;
 import io.github.yilers.x.file.storage.core.get.*;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlPretreatment;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlResult;
+import io.github.yilers.x.file.storage.core.presigned.PresignedUrlSupportInfo;
 import io.github.yilers.x.file.storage.core.upload.*;
 import io.github.yilers.x.file.storage.core.util.Tools;
 import java.io.ByteArrayInputStream;
@@ -425,12 +426,21 @@ public class AliyunOssFileStorage implements FileStorage {
     }
 
     @Override
+    public PresignedUrlSupportInfo getPresignedUrlSupportInfo() {
+        return new PresignedUrlSupportInfo()
+                .setIsSupportDownload(true)
+                .setIsSupportUpload(true)
+                .setIsSupportUploadPart(true);
+    }
+
+    @Override
     public boolean isSupportPresignedUrl() {
         return true;
     }
 
     @Override
     public GeneratePresignedUrlResult generatePresignedUrl(GeneratePresignedUrlPretreatment pre) {
+        pre.checkBasePath(basePath);
         try {
             String fileKey = getFileKey(new FileInfo(basePath, pre.getPath(), pre.getFilename()));
             GeneratePresignedUrlRequest request = new GeneratePresignedUrlRequest(bucketName, fileKey);
@@ -438,7 +448,7 @@ public class AliyunOssFileStorage implements FileStorage {
             request.setMethod(Tools.getEnum(HttpMethod.class, pre.getMethod()));
             request.setHeaders(new HashMap<>(pre.getHeaders()));
             request.setUserMetadata(new HashMap<>(pre.getUserMetadata()));
-            HashMap<String, String> queryParam = new HashMap<>(pre.getQueryParams());
+            java.util.Map<String, String> queryParam = pre.copyQueryParamsForPart();
             pre.getResponseHeaders().forEach((k, v) -> queryParam.put("response-" + k.toLowerCase(), v));
             request.setQueryParameter(queryParam);
             URL url = getClient().generatePresignedUrl(request);

@@ -4,6 +4,8 @@ import io.github.yilers.x.file.storage.core.FileStorageService;
 import io.github.yilers.x.file.storage.core.aspect.FileStorageAspect;
 import io.github.yilers.x.file.storage.core.aspect.GeneratePresignedUrlAspectChain;
 import io.github.yilers.x.file.storage.core.exception.Check;
+import io.github.yilers.x.file.storage.core.exception.ExceptionFactory;
+import io.github.yilers.x.file.storage.core.exception.FileStorageRuntimeException;
 import io.github.yilers.x.file.storage.core.platform.FileStorage;
 import java.util.HashMap;
 import java.util.List;
@@ -24,7 +26,9 @@ public class GeneratePresignedUrlActuator {
      * 执行生成预签名 URL
      */
     public GeneratePresignedUrlResult execute() {
-        return execute(fileStorageService.getFileStorageVerify(pre.getPlatform()), fileStorageService.getAspectList());
+        Check.generatePresignedUrl(pre);
+        return generate(
+                fileStorageService.getFileStorageVerify(pre.getPlatform()), fileStorageService.getAspectList(), false);
     }
 
     /**
@@ -32,11 +36,56 @@ public class GeneratePresignedUrlActuator {
      */
     public GeneratePresignedUrlResult execute(FileStorage fileStorage, List<FileStorageAspect> aspectList) {
         Check.generatePresignedUrl(pre);
-        return new GeneratePresignedUrlAspectChain(aspectList, (_pre, _fileStorage) -> {
-                    GeneratePresignedUrlResult result = _fileStorage.generatePresignedUrl(_pre);
-                    if (result.getHeaders() == null) result.setHeaders(new HashMap<>());
-                    return result;
+        return generate(fileStorage, aspectList, false);
+    }
+
+    /** 兼容原文件及缩略图快捷下载方法约定的空结果。 */
+    public String executeDownload() {
+        Check.generatePresignedUrl(pre);
+        GeneratePresignedUrlResult result = generate(
+                fileStorageService.getFileStorageVerify(pre.getPlatform()), fileStorageService.getAspectList(), true);
+        return result == null ? null : result.getUrl();
+    }
+
+    private GeneratePresignedUrlResult generate(
+            FileStorage storage, List<FileStorageAspect> aspects, boolean nullable) {
+        GeneratePresignedUrlResult result = new GeneratePresignedUrlAspectChain(aspects, (request, target) -> {
+                    Check.generatePresignedUrl(request);
+                    // 只对新分片入口强制检查，旧适配器可能只实现了普通签名方法。
+                    if (request.isUploadPart() && !supportsPart(target))
+                        throw new FileStorageRuntimeException("平台 " + target.getPlatform() + " 不支持分片预签名");
+                    try {
+                        GeneratePresignedUrlResult signed = target.generatePresignedUrl(request);
+                        return checkResult(signed, target, nullable);
+                    } catch (FileStorageRuntimeException e) {
+                        throw e;
+                    } catch (RuntimeException e) {
+                        throw ExceptionFactory.generatePresignedUrl(request, e);
+                    }
                 })
-                .next(pre, fileStorage);
+                .next(pre, storage);
+        // 自定义切面也可以直接返回签名结果，不能只校验适配器。
+        return checkResult(result, storage, nullable);
+    }
+
+    private boolean supportsPart(FileStorage target) {
+        PresignedUrlSupportInfo info = fileStorageService == null
+                ? target.getPresignedUrlSupportInfo()
+                : fileStorageService.getPresignedUrlSupportInfo(target);
+        return info != null && Boolean.TRUE.equals(info.getIsSupportUploadPart());
+    }
+
+    private GeneratePresignedUrlResult checkResult(
+            GeneratePresignedUrlResult result, FileStorage storage, boolean nullable) {
+        if (result == null || result.getUrl() == null || result.getUrl().trim().isEmpty()) {
+            if (nullable) return null;
+            throw new FileStorageRuntimeException("平台 " + storage.getPlatform()
+                    + (storage.isSupportPresignedUrl() ? " 未返回有效的预签名 URL" : " 不支持预签名 URL"));
+        }
+        if (result.getHeaders() == null) result.setHeaders(new HashMap<>());
+        if (result.getMethod() == null) result.setMethod(pre.httpMethod());
+        if (result.getExpiration() == null) result.setExpiration(pre.getExpiration());
+        if (pre.isUploadPart()) result.setUploadId(pre.getUploadId()).setPartNumber(pre.getPartNumber());
+        return result;
     }
 }

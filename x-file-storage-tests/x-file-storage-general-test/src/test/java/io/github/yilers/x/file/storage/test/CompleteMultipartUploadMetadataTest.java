@@ -2,10 +2,12 @@ package io.github.yilers.x.file.storage.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -15,6 +17,8 @@ import io.github.yilers.x.file.storage.core.FileInfo;
 import io.github.yilers.x.file.storage.core.FileStorageProperties;
 import io.github.yilers.x.file.storage.core.FileStorageService;
 import io.github.yilers.x.file.storage.core.FileStorageServiceBuilder;
+import io.github.yilers.x.file.storage.core.constant.Constant;
+import io.github.yilers.x.file.storage.core.exception.FileStorageRuntimeException;
 import io.github.yilers.x.file.storage.core.platform.FileStorage;
 import io.github.yilers.x.file.storage.core.recorder.FileRecorder;
 import io.github.yilers.x.file.storage.core.tika.ContentTypeDetect;
@@ -102,7 +106,7 @@ class CompleteMultipartUploadMetadataTest {
     }
 
     @Test
-    void leavesSizeUnknownWhenPlatformReturnsTruncatedParts() {
+    void refusesToMergeTruncatedRemoteList() {
         when(platform.isSupportMultipartUpload())
                 .thenReturn(MultipartUploadSupportInfo.supportAll().setListPartsSupportMaxParts(null));
         when(platform.listParts(any()))
@@ -111,9 +115,46 @@ class CompleteMultipartUploadMetadataTest {
                         .setIsTruncated(true));
         FileInfo info = fileInfo().setContentType("text/plain");
 
-        service.completeMultipartUpload(info).complete();
-
+        assertThrows(FileStorageRuntimeException.class, () -> service.completeMultipartUpload(info)
+                .complete());
+        verify(platform, never()).completeMultipartUpload(any());
         assertNull(info.getSize());
+    }
+
+    @Test
+    void retainsInitiatedStatusOnFailureAndAllowsRetry() {
+        FileInfo info = fileInfo().setContentType("text/plain").setUploadStatus(Constant.FileInfoUploadStatus.INITIATE);
+        doThrow(new IllegalStateException()).doNothing().when(platform).completeMultipartUpload(any());
+        assertThrows(IllegalStateException.class, () -> service.completeMultipartUpload(info)
+                .complete());
+        assertEquals(Constant.FileInfoUploadStatus.INITIATE, info.getUploadStatus());
+        verify(recorder, never()).update(any());
+        service.completeMultipartUpload(info).complete();
+        assertEquals(Constant.FileInfoUploadStatus.COMPLETE, info.getUploadStatus());
+    }
+
+    @Test
+    void followsShortPagesAndStopsIfMarkerDoesNotAdvance() {
+        when(platform.isSupportMultipartUpload()).thenReturn(MultipartUploadSupportInfo.supportAll());
+        FilePartInfoList first = new FilePartInfoList()
+                .setList(Collections.singletonList(part(3L)))
+                .setIsTruncated(true)
+                .setNextPartNumberMarker(1);
+        FilePartInfoList second = new FilePartInfoList()
+                .setList(Collections.singletonList(part(4L)))
+                .setIsTruncated(true)
+                .setNextPartNumberMarker(2);
+        FilePartInfoList last = new FilePartInfoList()
+                .setList(Collections.singletonList(part(5L)))
+                .setIsTruncated(false);
+        when(platform.listParts(any())).thenReturn(first, second, last, first, first);
+        FileInfo info = fileInfo().setContentType("text/plain");
+        assertEquals(
+                3,
+                service.listParts(info).setMaxParts(1001).listParts().getList().size());
+        assertThrows(FileStorageRuntimeException.class, () -> service.completeMultipartUpload(info)
+                .complete());
+        verify(platform, never()).completeMultipartUpload(any());
     }
 
     private static FilePartInfo part(Long size) {

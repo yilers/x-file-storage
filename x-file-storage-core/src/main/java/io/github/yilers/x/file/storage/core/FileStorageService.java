@@ -16,8 +16,9 @@ import io.github.yilers.x.file.storage.core.get.ListFilesSupportInfo;
 import io.github.yilers.x.file.storage.core.get.RemoteFileInfo;
 import io.github.yilers.x.file.storage.core.move.MovePretreatment;
 import io.github.yilers.x.file.storage.core.platform.FileStorage;
+import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlActuator;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlPretreatment;
-import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlResult;
+import io.github.yilers.x.file.storage.core.presigned.PresignedUrlSupportInfo;
 import io.github.yilers.x.file.storage.core.recorder.FileRecorder;
 import io.github.yilers.x.file.storage.core.tika.ContentTypeDetect;
 import io.github.yilers.x.file.storage.core.upload.*;
@@ -206,6 +207,26 @@ public class FileStorageService {
         return self.downloadTh(getFileInfoByUrl(url));
     }
 
+    /** 获取默认存储平台的预签名能力。 */
+    public PresignedUrlSupportInfo getPresignedUrlSupportInfo() {
+        return self.getPresignedUrlSupportInfo(properties.getDefaultPlatform());
+    }
+
+    /** 根据已配置的平台名称查询预签名能力，平台不存在时抛出异常。 */
+    public PresignedUrlSupportInfo getPresignedUrlSupportInfo(String platform) {
+        FileStorage storage = self.getFileStorageVerify(platform);
+        return self.getPresignedUrlSupportInfo(storage);
+    }
+
+    /** 通过切面查询指定适配器的预签名能力，空适配器视为未声明支持。 */
+    public PresignedUrlSupportInfo getPresignedUrlSupportInfo(FileStorage storage) {
+        if (storage == null) return PresignedUrlSupportInfo.notSupport();
+        PresignedUrlSupportInfo support = new GetPresignedUrlSupportInfoAspectChain(
+                        aspectList, FileStorage::getPresignedUrlSupportInfo)
+                .next(storage);
+        return support == null ? PresignedUrlSupportInfo.notSupport() : support;
+    }
+
     /**
      * 是否支持对文件生成可以签名访问的 URL
      */
@@ -250,20 +271,37 @@ public class FileStorageService {
     }
 
     /**
+     * 为已初始化的分片任务创建签名请求。请继续设置分片编号和过期时间。
+     * 每个分片使用独立的预处理器，浏览器以 PUT 发送原始分片内容。
+     *
+     * @param fileInfo 初始化任务返回的文件信息
+     * @return 分片预签名预处理器
+     */
+    public GeneratePresignedUrlPretreatment generateUploadPartPresignedUrl(FileInfo fileInfo) {
+        if (fileInfo == null || StrUtil.isBlank(fileInfo.getUploadId()))
+            throw new FileStorageRuntimeException("分片预签名需要有效的 fileInfo 和 uploadId");
+        return self.generatePresignedUrl(fileInfo.getPlatform())
+                .setBasePath(fileInfo.getBasePath())
+                .setPath(fileInfo.getPath())
+                .setFilename(fileInfo.getFilename())
+                .setUploadId(fileInfo.getUploadId())
+                .setMethod(Constant.GeneratePresignedUrl.Method.PUT);
+    }
+
+    /**
      * 对文件生成可以签名访问的 URL，无法生成则返回 null
      *
      * @param expiration 到期时间
      */
     public String generatePresignedUrl(FileInfo fileInfo, Date expiration) {
         if (fileInfo == null) return null;
-        GeneratePresignedUrlResult result = generatePresignedUrl()
+        GeneratePresignedUrlPretreatment request = generatePresignedUrl()
                 .setExpiration(expiration)
                 .setPlatform(fileInfo.getPlatform())
                 .setPath(fileInfo.getPath())
                 .setFilename(fileInfo.getFilename())
-                .setMethod(Constant.GeneratePresignedUrl.Method.GET)
-                .generatePresignedUrl();
-        return result == null ? null : result.getUrl();
+                .setMethod(Constant.GeneratePresignedUrl.Method.GET);
+        return new GeneratePresignedUrlActuator(request).executeDownload();
     }
 
     /**
@@ -272,15 +310,14 @@ public class FileStorageService {
      * @param expiration 到期时间
      */
     public String generateThPresignedUrl(FileInfo fileInfo, Date expiration) {
-        if (fileInfo == null) return null;
-        GeneratePresignedUrlResult result = generatePresignedUrl()
+        if (fileInfo == null || StrUtil.isBlank(fileInfo.getThFilename())) return null;
+        GeneratePresignedUrlPretreatment request = generatePresignedUrl()
                 .setExpiration(expiration)
                 .setPlatform(fileInfo.getPlatform())
                 .setPath(fileInfo.getPath())
                 .setFilename(fileInfo.getThFilename())
-                .setMethod(Constant.GeneratePresignedUrl.Method.GET)
-                .generatePresignedUrl();
-        return result == null ? null : result.getUrl();
+                .setMethod(Constant.GeneratePresignedUrl.Method.GET);
+        return new GeneratePresignedUrlActuator(request).executeDownload();
     }
 
     /**

@@ -1,0 +1,4 @@
+<configuration>
+    <!-- 避免 SDK 的 HTTP 调试日志输出临时签名、请求头和二进制内容。 -->
+    <root level="WARN"/>
+</configuration>

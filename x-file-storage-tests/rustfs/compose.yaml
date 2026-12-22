@@ -1,0 +1,17 @@
+services:
+  rustfs:
+    image: rustfs/rustfs:${RUSTFS_VERSION:-1.0.0-beta.9}
+    command: ["--address", ":9000", "--console-address", ":9001", "/data"]
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:?请设置测试访问密钥}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:?请设置测试私钥}
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_CORS_ALLOWED_ORIGINS: "http://127.0.0.1:8088"
+    ports:
+      - "127.0.0.1:9100:9000"
+      - "127.0.0.1:9101:9001"
+    volumes:
+      - rustfs-data:/data
+
+volumes:
+  rustfs-data:

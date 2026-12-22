@@ -8,6 +8,7 @@ import io.github.yilers.x.file.storage.core.move.MovePretreatment;
 import io.github.yilers.x.file.storage.core.platform.FileStorage;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlPretreatment;
 import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlResult;
+import io.github.yilers.x.file.storage.core.presigned.PresignedUrlSupportInfo;
 import io.github.yilers.x.file.storage.core.recorder.FileRecorder;
 import io.github.yilers.x.file.storage.core.tika.ContentTypeDetect;
 import io.github.yilers.x.file.storage.core.upload.*;
@@ -144,6 +145,12 @@ public interface FileStorageAspect {
     default void downloadThAround(
             DownloadThAspectChain chain, FileInfo fileInfo, FileStorage fileStorage, Consumer<InputStream> consumer) {
         chain.next(fileInfo, fileStorage, consumer);
+    }
+
+    /** 查询预签名能力时的环绕切面。 */
+    default PresignedUrlSupportInfo getPresignedUrlSupportInfoAround(
+            GetPresignedUrlSupportInfoAspectChain chain, FileStorage storage) {
+        return chain.next(storage);
     }
 
     /**

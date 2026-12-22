@@ -32,6 +32,9 @@ public class AmazonS3V2FileStorageClientFactory
     private String secretKey;
     private String region;
     private String endPoint;
+    /** 可选的外部签名端点。 */
+    private String presignedEndPoint;
+
     private Boolean pathStyleAccess;
     private Boolean chunkedEncoding;
     private Boolean accelerate;
@@ -44,6 +47,7 @@ public class AmazonS3V2FileStorageClientFactory
         secretKey = config.getSecretKey();
         region = config.getRegion();
         endPoint = config.getEndPoint();
+        presignedEndPoint = config.getPresignedEndPoint();
         pathStyleAccess = config.getPathStyleAccess();
         chunkedEncoding = config.getChunkedEncoding();
         accelerate = config.getAccelerate();
@@ -56,6 +60,7 @@ public class AmazonS3V2FileStorageClientFactory
             synchronized (this) {
                 if (client == null) {
                     AmazonS3V2Client configured = new AmazonS3V2Client(accessKey, secretKey, region, endPoint);
+                    configured.setPresignedEndPoint(presignedEndPoint);
                     configured.setPathStyleAccess(pathStyleAccess);
                     configured.setChunkedEncoding(chunkedEncoding);
                     configured.setAccelerate(accelerate);
@@ -82,6 +87,9 @@ public class AmazonS3V2FileStorageClientFactory
         private String secretKey;
         private String region;
         private String endPoint;
+        /** 可选的外部签名端点。 */
+        private String presignedEndPoint;
+
         private Boolean pathStyleAccess;
         private Boolean chunkedEncoding;
         private Boolean accelerate;
@@ -134,8 +142,10 @@ public class AmazonS3V2FileStorageClientFactory
                                     .checksumValidationEnabled(false)
                                     .build());
                         }
-                        if (StrUtil.isNotBlank(endPoint)) {
-                            builder.endpointOverride(URI.create(endPoint));
+                        // Host 和端口参与签名，必须在构建签名器之前确定外部端点。
+                        String signingEndpoint = StrUtil.isBlank(presignedEndPoint) ? endPoint : presignedEndPoint;
+                        if (StrUtil.isNotBlank(signingEndpoint)) {
+                            builder.endpointOverride(URI.create(signingEndpoint));
                         }
                         presigner = builder.build();
                     }
