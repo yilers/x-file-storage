@@ -14,6 +14,7 @@ import cn.hutool.core.util.StrUtil;
 import io.github.yilers.x.file.storage.core.*;
 import io.github.yilers.x.file.storage.core.DownloadRange;
 import io.github.yilers.x.file.storage.core.UploadPretreatment;
+import io.github.yilers.x.file.storage.core.connection.ConnectionTestResult;
 import io.github.yilers.x.file.storage.core.constant.Constant;
 import io.github.yilers.x.file.storage.core.copy.CopyPretreatment;
 import io.github.yilers.x.file.storage.core.exception.Check;
@@ -85,6 +86,18 @@ public class AmazonS3V2FileStorage implements FileStorage {
     @Override
     public void close() {
         clientFactory.close();
+    }
+
+    @Override
+    public ConnectionTestResult.Status testConnection() throws Exception {
+        try {
+            getClient()
+                    .getClient()
+                    .headBucket(HeadBucketRequest.builder().bucket(bucketName).build());
+            return ConnectionTestResult.Status.SUCCESS;
+        } catch (S3Exception e) {
+            return ConnectionTestResult.fromHttpStatus(e.statusCode());
+        }
     }
 
     @Override

@@ -12,6 +12,7 @@ import io.github.yilers.x.file.storage.core.FileStorageProperties.LocalPlusConfi
 import io.github.yilers.x.file.storage.core.InputStreamPlus;
 import io.github.yilers.x.file.storage.core.ProgressListener;
 import io.github.yilers.x.file.storage.core.UploadPretreatment;
+import io.github.yilers.x.file.storage.core.connection.ConnectionTestResult;
 import io.github.yilers.x.file.storage.core.copy.CopyPretreatment;
 import io.github.yilers.x.file.storage.core.exception.Check;
 import io.github.yilers.x.file.storage.core.exception.ExceptionFactory;
@@ -54,6 +55,11 @@ public class LocalPlusFileStorage implements FileStorage {
      */
     public String getAbsolutePath(String path) {
         return storagePath + path;
+    }
+
+    @Override
+    public ConnectionTestResult.Status testConnection() throws Exception {
+        return ConnectionTestResult.checkDirectory(storagePath);
     }
 
     @Override

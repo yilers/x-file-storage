@@ -13,6 +13,7 @@ import io.github.yilers.x.file.storage.core.FileStorageProperties.MinioConfig;
 import io.github.yilers.x.file.storage.core.InputStreamPlus;
 import io.github.yilers.x.file.storage.core.ProgressListener;
 import io.github.yilers.x.file.storage.core.UploadPretreatment;
+import io.github.yilers.x.file.storage.core.connection.ConnectionTestResult;
 import io.github.yilers.x.file.storage.core.constant.Constant;
 import io.github.yilers.x.file.storage.core.copy.CopyPretreatment;
 import io.github.yilers.x.file.storage.core.exception.Check;
@@ -77,6 +78,20 @@ public class MinioFileStorage implements FileStorage {
     @Override
     public void close() {
         clientFactory.close();
+    }
+
+    @Override
+    public ConnectionTestResult.Status testConnection() throws Exception {
+        try {
+            return getClient()
+                            .bucketExists(BucketExistsArgs.builder()
+                                    .bucket(bucketName)
+                                    .build())
+                    ? ConnectionTestResult.Status.SUCCESS
+                    : ConnectionTestResult.Status.NOT_FOUND;
+        } catch (ErrorResponseException e) {
+            return ConnectionTestResult.fromHttpStatus(e.response().code());
+        }
     }
 
     @Override

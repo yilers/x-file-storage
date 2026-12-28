@@ -5,6 +5,7 @@ AmazonS3CompatibilityOptionsTest
 AmazonS3V2ChecksumConfigTest
 AmazonS3V2UploadRetryTest
 CompleteMultipartUploadMetadataTest
+ConnectionProbeTest
 FileAttributesTest
 FileDeleteSafetyTest
 FileDetailServiceTest

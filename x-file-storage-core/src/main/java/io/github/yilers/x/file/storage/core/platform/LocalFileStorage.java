@@ -12,6 +12,7 @@ import io.github.yilers.x.file.storage.core.FileStorageProperties.LocalConfig;
 import io.github.yilers.x.file.storage.core.InputStreamPlus;
 import io.github.yilers.x.file.storage.core.ProgressListener;
 import io.github.yilers.x.file.storage.core.UploadPretreatment;
+import io.github.yilers.x.file.storage.core.connection.ConnectionTestResult;
 import io.github.yilers.x.file.storage.core.copy.CopyPretreatment;
 import io.github.yilers.x.file.storage.core.exception.Check;
 import io.github.yilers.x.file.storage.core.exception.ExceptionFactory;
@@ -67,6 +68,11 @@ public class LocalFileStorage implements FileStorage {
         if (StrUtil.isBlank(fileInfo.getThFilename())) return null;
         return Tools.getNotNull(fileInfo.getPath(), StrUtil.EMPTY)
                 + Tools.getNotNull(fileInfo.getThFilename(), StrUtil.EMPTY);
+    }
+
+    @Override
+    public ConnectionTestResult.Status testConnection() throws Exception {
+        return ConnectionTestResult.checkDirectory(basePath);
     }
 
     @Override

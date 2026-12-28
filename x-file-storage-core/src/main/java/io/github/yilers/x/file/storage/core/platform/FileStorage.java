@@ -5,6 +5,7 @@ import cn.hutool.core.util.StrUtil;
 import io.github.yilers.x.file.storage.core.DownloadRange;
 import io.github.yilers.x.file.storage.core.FileInfo;
 import io.github.yilers.x.file.storage.core.UploadPretreatment;
+import io.github.yilers.x.file.storage.core.connection.ConnectionTestResult;
 import io.github.yilers.x.file.storage.core.copy.CopyPretreatment;
 import io.github.yilers.x.file.storage.core.get.*;
 import io.github.yilers.x.file.storage.core.move.MovePretreatment;
@@ -32,6 +33,11 @@ public interface FileStorage extends AutoCloseable {
      * 获取平台
      */
     String getPlatform();
+
+    /** 只读探测已配置的目标，未实现的平台明确返回不支持。 */
+    default ConnectionTestResult.Status testConnection() throws Exception {
+        return ConnectionTestResult.Status.UNSUPPORTED;
+    }
 
     /**
      * 设置平台
