@@ -20,5 +20,6 @@ MinioFileStorageUploadTest
 PresignedUrlContractTest
 RemoteInfoTest
 TencentCosGetFileTest
+StorageCapabilitiesTest
 ThumbnailOutputFormatTest
 UploadPartSigningTest
