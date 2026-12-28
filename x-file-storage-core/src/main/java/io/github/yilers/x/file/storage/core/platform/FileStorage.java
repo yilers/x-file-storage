@@ -4,6 +4,7 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import io.github.yilers.x.file.storage.core.FileInfo;
 import io.github.yilers.x.file.storage.core.UploadPretreatment;
+import io.github.yilers.x.file.storage.core.connection.ConnectionTestResult;
 import io.github.yilers.x.file.storage.core.copy.CopyPretreatment;
 import io.github.yilers.x.file.storage.core.get.*;
 import io.github.yilers.x.file.storage.core.move.MovePretreatment;
@@ -12,7 +13,6 @@ import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlResult
 import io.github.yilers.x.file.storage.core.presigned.PresignedUrlSupportInfo;
 import io.github.yilers.x.file.storage.core.upload.*;
 import io.github.yilers.x.file.storage.core.util.Tools;
-import io.github.yilers.x.file.storage.core.ConnectionTestResult;
 import java.io.InputStream;
 import java.util.Comparator;
 import java.util.List;

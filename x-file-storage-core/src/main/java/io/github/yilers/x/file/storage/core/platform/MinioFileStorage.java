@@ -12,6 +12,7 @@ import io.github.yilers.x.file.storage.core.FileStorageProperties.MinioConfig;
 import io.github.yilers.x.file.storage.core.InputStreamPlus;
 import io.github.yilers.x.file.storage.core.ProgressListener;
 import io.github.yilers.x.file.storage.core.UploadPretreatment;
+import io.github.yilers.x.file.storage.core.connection.ConnectionTestResult;
 import io.github.yilers.x.file.storage.core.constant.Constant;
 import io.github.yilers.x.file.storage.core.copy.CopyPretreatment;
 import io.github.yilers.x.file.storage.core.exception.Check;
@@ -31,7 +32,6 @@ import io.minio.messages.ListBucketResultV1;
 import io.minio.messages.ListPartsResult;
 import io.minio.messages.Part;
 import java.io.ByteArrayInputStream;
-import io.github.yilers.x.file.storage.core.ConnectionTestResult;
 import java.io.InputStream;
 import java.util.Collections;
 import java.util.Date;
@@ -82,8 +82,12 @@ public class MinioFileStorage implements FileStorage {
     @Override
     public ConnectionTestResult.Status testConnection() throws Exception {
         try {
-            return getClient().bucketExists(BucketExistsArgs.builder().bucket(bucketName).build())
-                    ? ConnectionTestResult.Status.SUCCESS : ConnectionTestResult.Status.NOT_FOUND;
+            return getClient()
+                            .bucketExists(BucketExistsArgs.builder()
+                                    .bucket(bucketName)
+                                    .build())
+                    ? ConnectionTestResult.Status.SUCCESS
+                    : ConnectionTestResult.Status.NOT_FOUND;
         } catch (ErrorResponseException e) {
             return ConnectionTestResult.fromHttpStatus(e.response().code());
         }

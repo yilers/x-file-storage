@@ -13,6 +13,7 @@ import cn.hutool.core.util.CharUtil;
 import cn.hutool.core.util.StrUtil;
 import io.github.yilers.x.file.storage.core.*;
 import io.github.yilers.x.file.storage.core.UploadPretreatment;
+import io.github.yilers.x.file.storage.core.connection.ConnectionTestResult;
 import io.github.yilers.x.file.storage.core.constant.Constant;
 import io.github.yilers.x.file.storage.core.copy.CopyPretreatment;
 import io.github.yilers.x.file.storage.core.exception.Check;
@@ -24,7 +25,6 @@ import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlResult
 import io.github.yilers.x.file.storage.core.presigned.PresignedUrlSupportInfo;
 import io.github.yilers.x.file.storage.core.upload.*;
 import io.github.yilers.x.file.storage.core.util.KebabCaseInsensitiveMap;
-import io.github.yilers.x.file.storage.core.ConnectionTestResult;
 import java.io.InputStream;
 import java.time.Duration;
 import java.util.*;
@@ -90,7 +90,9 @@ public class AmazonS3V2FileStorage implements FileStorage {
     @Override
     public ConnectionTestResult.Status testConnection() throws Exception {
         try {
-            getClient().getClient().headBucket(HeadBucketRequest.builder().bucket(bucketName).build());
+            getClient()
+                    .getClient()
+                    .headBucket(HeadBucketRequest.builder().bucket(bucketName).build());
             return ConnectionTestResult.Status.SUCCESS;
         } catch (S3Exception e) {
             return ConnectionTestResult.fromHttpStatus(e.statusCode());

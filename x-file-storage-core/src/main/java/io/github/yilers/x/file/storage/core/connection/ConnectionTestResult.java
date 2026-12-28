@@ -1,4 +1,5 @@
-package io.github.yilers.x.file.storage.core;
+package io.github.yilers.x.file.storage.core.connection;
+
 import lombok.Value;
 
 /** 只读目标探测结果。仅返回固定分类，避免把 SDK 请求和凭证写入业务响应。 */
@@ -12,7 +13,9 @@ public class ConnectionTestResult {
     Status status;
 
     /** 目标可访问时返回 true。 */
-    public boolean isSuccess() { return status == Status.SUCCESS; }
+    public boolean isSuccess() {
+        return status == Status.SUCCESS;
+    }
 
     /** 仅根据平台明确提供的信息分类。 */
     public enum Status {

@@ -3,6 +3,7 @@ package io.github.yilers.x.file.storage.core;
 import cn.hutool.core.util.ReflectUtil;
 import cn.hutool.core.util.StrUtil;
 import io.github.yilers.x.file.storage.core.aspect.*;
+import io.github.yilers.x.file.storage.core.connection.ConnectionTestResult;
 import io.github.yilers.x.file.storage.core.constant.Constant;
 import io.github.yilers.x.file.storage.core.copy.CopyPretreatment;
 import io.github.yilers.x.file.storage.core.exception.FileStorageRuntimeException;
@@ -103,7 +104,9 @@ public class FileStorageService {
     }
 
     /** 只读检查默认存储平台。 */
-    public ConnectionTestResult testConnection() { return self.testConnection(properties.getDefaultPlatform()); }
+    public ConnectionTestResult testConnection() {
+        return self.testConnection(properties.getDefaultPlatform());
+    }
 
     /** 只读检查指定平台。未注册的平台沿用现有配置异常。 */
     public ConnectionTestResult testConnection(String platform) {
@@ -121,13 +124,19 @@ public class FileStorageService {
             if (ex instanceof InterruptedException) Thread.currentThread().interrupt();
             status = connectionFailure(ex);
         }
-        return new ConnectionTestResult(storage.getPlatform(), java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-start), status);
+        return new ConnectionTestResult(
+                storage.getPlatform(),
+                java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start),
+                status);
     }
 
     private ConnectionTestResult.Status connectionFailure(Throwable failure) {
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
-            if (cause instanceof java.net.SocketTimeoutException || cause instanceof java.util.concurrent.TimeoutException) return ConnectionTestResult.Status.TIMEOUT;
-            if (cause instanceof java.net.SocketException || cause instanceof java.net.UnknownHostException) return ConnectionTestResult.Status.NETWORK_ERROR;
+            if (cause instanceof java.net.SocketTimeoutException
+                    || cause instanceof java.util.concurrent.TimeoutException)
+                return ConnectionTestResult.Status.TIMEOUT;
+            if (cause instanceof java.net.SocketException || cause instanceof java.net.UnknownHostException)
+                return ConnectionTestResult.Status.NETWORK_ERROR;
             if (cause instanceof SecurityException) return ConnectionTestResult.Status.ACCESS_DENIED;
         }
         return ConnectionTestResult.Status.UNKNOWN;
