@@ -108,6 +108,13 @@ class RustFsIntegrationTest {
         try {
             assertTrue(info.getUrl().startsWith("https://cdn.example.test/"));
             assertEquals(3L, service.getFile(info).getSize());
+            assertTrue(service.isSupportRangeDownload());
+            assertArrayEquals(
+                    new byte[] {2}, service.download(info).setRange(1, 1).bytes());
+            assertArrayEquals(
+                    new byte[] {2, 3}, service.download(info).setRange(1).bytes());
+            assertArrayEquals(
+                    new byte[] {3}, service.download(info).setSuffixLength(1).bytes());
             assertArrayEquals(bytes, service.download(info).bytes());
             assertNotNull(service.generatePresignedUrl(info, expiry()));
             byte[] replacement = new byte[] {4, 5, 6};

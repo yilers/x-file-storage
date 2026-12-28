@@ -53,3 +53,8 @@
 - 新增 [RustFS 可选集成测试和浏览器示例](x-file-storage-tests/rustfs/README.md)。MinIO、阿里云 OSS、腾讯云 COS 已通过本地 SDK 分片签名测试，尚未验证对应云端上传。[#14](https://github.com/yilers/x-file-storage/issues/14) · [#15](https://github.com/yilers/x-file-storage/issues/15)
 - 实测 Solon 2.8.4 完整应用通过 app.yml 绑定内外网端点，并成功注册 S3 V2 平台。[#16](https://github.com/yilers/x-file-storage/issues/16)
 - 修复 Amazon S3 V2 后端上传在 SDK 重试时无法重读请求体的问题，覆盖普通上传、自动分片和手动分片。 [社区版 #18](https://github.com/yilers/x-file-storage/issues/18) · [上游 #365](https://github.com/dromara/x-file-storage/issues/365)
+
+## 3.0.3（开发中）
+
+- 支持原文件按字节区间下载，保留进度、摘要和切面。[示例与平台范围](docs/范围下载.md) · [#20](https://github.com/yilers/x-file-storage/issues/20)
+- 本版其他功能跟踪见 [平台能力查询 #21](https://github.com/yilers/x-file-storage/issues/21)、[只读连接测试 #22](https://github.com/yilers/x-file-storage/issues/22)、[分片限制 #23](https://github.com/yilers/x-file-storage/issues/23) 和 [完整分片清单 #24](https://github.com/yilers/x-file-storage/issues/24)。

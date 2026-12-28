@@ -18,6 +18,7 @@ HttpServletRequestUploadMd5Test
 MinioFileStorageClientFactoryTest
 MinioFileStorageUploadTest
 PresignedUrlContractTest
+RangeDownloadTest
 RemoteInfoTest
 TencentCosGetFileTest
 ThumbnailOutputFormatTest

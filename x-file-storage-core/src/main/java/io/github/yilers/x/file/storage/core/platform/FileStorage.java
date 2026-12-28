@@ -2,6 +2,7 @@ package io.github.yilers.x.file.storage.core.platform;
 
 import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
+import io.github.yilers.x.file.storage.core.DownloadRange;
 import io.github.yilers.x.file.storage.core.FileInfo;
 import io.github.yilers.x.file.storage.core.UploadPretreatment;
 import io.github.yilers.x.file.storage.core.copy.CopyPretreatment;
@@ -269,5 +270,16 @@ public interface FileStorage extends AutoCloseable {
          * 下次列举的起始位置
          */
         private String nextMarker;
+    }
+
+    /** 是否支持原文件原生范围读取。第三方适配器默认关闭。 */
+    default boolean isSupportRangeDownload() {
+        return false;
+    }
+
+    /** 读取指定闭区间，在回调结束后关闭流。 */
+    default void downloadRange(FileInfo fileInfo, DownloadRange range, Consumer<InputStream> consumer) {
+        throw new io.github.yilers.x.file.storage.core.exception.FileStorageRuntimeException(
+                "平台不支持范围下载：" + getPlatform());
     }
 }

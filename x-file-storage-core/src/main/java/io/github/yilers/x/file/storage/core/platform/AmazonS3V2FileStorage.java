@@ -12,6 +12,7 @@ import cn.hutool.core.text.NamingCase;
 import cn.hutool.core.util.CharUtil;
 import cn.hutool.core.util.StrUtil;
 import io.github.yilers.x.file.storage.core.*;
+import io.github.yilers.x.file.storage.core.DownloadRange;
 import io.github.yilers.x.file.storage.core.UploadPretreatment;
 import io.github.yilers.x.file.storage.core.constant.Constant;
 import io.github.yilers.x.file.storage.core.copy.CopyPretreatment;
@@ -747,6 +748,31 @@ public class AmazonS3V2FileStorage implements FileStorage {
             throw ExceptionFactory.exists(fileInfo, platform, e);
         } catch (Exception e) {
             throw ExceptionFactory.exists(fileInfo, platform, e);
+        }
+    }
+
+    @Override
+    public boolean isSupportRangeDownload() {
+        return true;
+    }
+
+    @Override
+    public void downloadRange(FileInfo fileInfo, DownloadRange range, Consumer<InputStream> consumer) {
+        GetObjectRequest request = GetObjectRequest.builder()
+                .bucket(bucketName)
+                .key(getFileKey(fileInfo))
+                .range(range.toHttpRange())
+                .build();
+        try (software.amazon.awssdk.core.ResponseInputStream<GetObjectResponse> in =
+                getClient().getClient().getObject(request)) {
+            if (in.response().sdkHttpResponse().statusCode() != 206) {
+                in.abort();
+                throw new FileStorageRuntimeException("S3 服务没有返回范围响应");
+            }
+            range.checkLength(in.response().contentLength());
+            consumer.accept(in);
+        } catch (Exception e) {
+            throw ExceptionFactory.download(fileInfo, platform, e);
         }
     }
 

@@ -8,6 +8,7 @@ import com.aliyun.oss.HttpMethod;
 import com.aliyun.oss.OSS;
 import com.aliyun.oss.event.ProgressEventType;
 import com.aliyun.oss.model.*;
+import io.github.yilers.x.file.storage.core.DownloadRange;
 import io.github.yilers.x.file.storage.core.FileInfo;
 import io.github.yilers.x.file.storage.core.FileStorageProperties.AliyunOssConfig;
 import io.github.yilers.x.file.storage.core.InputStreamPlus;
@@ -517,6 +518,25 @@ public class AliyunOssFileStorage implements FileStorage {
             return getClient().doesObjectExist(bucketName, getFileKey(fileInfo));
         } catch (Exception e) {
             throw ExceptionFactory.exists(fileInfo, platform, e);
+        }
+    }
+
+    @Override
+    public boolean isSupportRangeDownload() {
+        return true;
+    }
+
+    @Override
+    public void downloadRange(FileInfo fileInfo, DownloadRange range, Consumer<InputStream> consumer) {
+        com.aliyun.oss.model.GetObjectRequest request =
+                new com.aliyun.oss.model.GetObjectRequest(bucketName, getFileKey(fileInfo));
+        request.setRange(range.getStart(), range.getEnd());
+        try (OSSObject object = getClient().getObject(request);
+                InputStream in = object.getObjectContent()) {
+            range.checkLength(object.getObjectMetadata().getContentLength());
+            consumer.accept(in);
+        } catch (Exception e) {
+            throw ExceptionFactory.download(fileInfo, platform, e);
         }
     }
 
