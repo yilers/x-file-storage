@@ -157,6 +157,23 @@ class CompleteMultipartUploadMetadataTest {
         verify(platform, never()).completeMultipartUpload(any());
     }
 
+    @Test
+    void listsAllPartsFromTheBeginningAndRejectsIncompletePages() {
+        when(platform.isSupportMultipartUpload()).thenReturn(MultipartUploadSupportInfo.supportAll());
+        FilePartInfoList first = new FilePartInfoList().setList(Collections.singletonList(part(3L)))
+                .setIsTruncated(true).setNextPartNumberMarker(1);
+        FilePartInfoList last = new FilePartInfoList().setList(Collections.singletonList(part(4L))).setIsTruncated(false);
+        when(platform.listParts(any())).thenReturn(first, last, first, first, new FilePartInfoList());
+        io.github.yilers.x.file.storage.core.upload.ListPartsPretreatment pre = service.listParts(fileInfo()).setMaxParts(1).setPartNumberMarker(20);
+        assertEquals(2, pre.listAllParts().getList().size());
+        assertEquals(20, pre.getPartNumberMarker());
+        assertEquals(1, pre.getMaxParts());
+        assertThrows(FileStorageRuntimeException.class, pre::listAllParts);
+        assertThrows(FileStorageRuntimeException.class, pre::listAllParts);
+        when(platform.isSupportMultipartUpload()).thenReturn(MultipartUploadSupportInfo.notSupport());
+        assertThrows(FileStorageRuntimeException.class, pre::listAllParts);
+    }
+
     private static FilePartInfo part(Long size) {
         return new FilePartInfo().setPartSize(size);
     }
