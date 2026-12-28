@@ -1,11 +1,13 @@
 package io.github.yilers.x.file.storage.test;
+
 import static org.junit.jupiter.api.Assertions.*;
+
 import io.github.yilers.x.file.storage.core.*;
+import io.github.yilers.x.file.storage.core.platform.AmazonS3FileStorage;
+import io.github.yilers.x.file.storage.core.platform.AmazonS3V2FileStorage;
+import io.github.yilers.x.file.storage.core.upload.MultipartUploadSupportInfo;
 import org.junit.jupiter.api.Test;
 
-import io.github.yilers.x.file.storage.core.upload.MultipartUploadSupportInfo;
-import io.github.yilers.x.file.storage.core.platform.AmazonS3V2FileStorage;
-import io.github.yilers.x.file.storage.core.platform.AmazonS3FileStorage;
 class MultipartLimitsTest {
     @Test
     void reportsPageAndTaskLimitsSeparately() {
@@ -20,7 +22,7 @@ class MultipartLimitsTest {
 
     @Test
     void legacyAdapterLeavesLimitsUnknown() {
-        MultipartUploadSupportInfo info = new MultipartUploadSupportInfo(true,true,true,500);
+        MultipartUploadSupportInfo info = new MultipartUploadSupportInfo(true, true, true, 500);
         assertNull(info.getMaxPartCount());
         assertNull(info.getMinPartSize());
         assertNull(info.getLastPartAllowSmaller());

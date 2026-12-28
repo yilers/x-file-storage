@@ -49,7 +49,8 @@ public class MultipartUploadSupportInfo {
     private Boolean lastPartAllowSmaller;
 
     /** 保留原有四参数构造器，第三方适配器未声明的限制均为空。 */
-    public MultipartUploadSupportInfo(Boolean isSupport, Boolean isSupportListParts, Boolean isSupportAbort, Integer listPartsSupportMaxParts) {
+    public MultipartUploadSupportInfo(
+            Boolean isSupport, Boolean isSupportListParts, Boolean isSupportAbort, Integer listPartsSupportMaxParts) {
         this.isSupport = isSupport;
         this.isSupportListParts = isSupportListParts;
         this.isSupportAbort = isSupportAbort;
@@ -60,8 +61,13 @@ public class MultipartUploadSupportInfo {
     public static MultipartUploadSupportInfo amazonS3() {
         final long maxBytes = 5L << 30;
         final int maxParts = 10000;
-        return supportAll().setMinPartSize(5L << 20).setMaxPartSize(maxBytes).setMaxPartCount(maxParts)
-                .setMinPartNumber(1).setMaxPartNumber(maxParts).setLastPartAllowSmaller(true)
+        return supportAll()
+                .setMinPartSize(5L << 20)
+                .setMaxPartSize(maxBytes)
+                .setMaxPartCount(maxParts)
+                .setMinPartNumber(1)
+                .setMaxPartNumber(maxParts)
+                .setLastPartAllowSmaller(true)
                 .setMaxFileSize(maxBytes * maxParts);
     }
 
