@@ -102,6 +102,37 @@ public class FileStorageService {
         return fileStorage;
     }
 
+    /** 只读检查默认存储平台。 */
+    public ConnectionTestResult testConnection() { return self.testConnection(properties.getDefaultPlatform()); }
+
+    /** 只读检查指定平台。未注册的平台沿用现有配置异常。 */
+    public ConnectionTestResult testConnection(String platform) {
+        FileStorage storage = self.getFileStorageVerify(platform);
+        return self.testConnection(storage);
+    }
+
+    /** 记录探测耗时，避免向调用方直接暴露 SDK 异常内容。 */
+    public ConnectionTestResult testConnection(FileStorage storage) {
+        long start = System.nanoTime();
+        ConnectionTestResult.Status status;
+        try {
+            status = storage.testConnection();
+        } catch (Exception ex) {
+            if (ex instanceof InterruptedException) Thread.currentThread().interrupt();
+            status = connectionFailure(ex);
+        }
+        return new ConnectionTestResult(storage.getPlatform(), java.util.concurrent.TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-start), status);
+    }
+
+    private ConnectionTestResult.Status connectionFailure(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof java.net.SocketTimeoutException || cause instanceof java.util.concurrent.TimeoutException) return ConnectionTestResult.Status.TIMEOUT;
+            if (cause instanceof java.net.SocketException || cause instanceof java.net.UnknownHostException) return ConnectionTestResult.Status.NETWORK_ERROR;
+            if (cause instanceof SecurityException) return ConnectionTestResult.Status.ACCESS_DENIED;
+        }
+        return ConnectionTestResult.Status.UNKNOWN;
+    }
+
     /**
      * 上传文件，成功返回文件信息，失败返回 null，请使用 pre.upload() 代替
      */

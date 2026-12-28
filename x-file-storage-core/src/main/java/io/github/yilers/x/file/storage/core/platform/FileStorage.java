@@ -12,6 +12,7 @@ import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlResult
 import io.github.yilers.x.file.storage.core.presigned.PresignedUrlSupportInfo;
 import io.github.yilers.x.file.storage.core.upload.*;
 import io.github.yilers.x.file.storage.core.util.Tools;
+import io.github.yilers.x.file.storage.core.ConnectionTestResult;
 import java.io.InputStream;
 import java.util.Comparator;
 import java.util.List;
@@ -31,6 +32,11 @@ public interface FileStorage extends AutoCloseable {
      * 获取平台
      */
     String getPlatform();
+
+    /** 只读探测已配置的目标，未实现的平台明确返回不支持。 */
+    default ConnectionTestResult.Status testConnection() throws Exception {
+        return ConnectionTestResult.Status.UNSUPPORTED;
+    }
 
     /**
      * 设置平台

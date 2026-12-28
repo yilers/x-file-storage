@@ -22,6 +22,7 @@ import io.github.yilers.x.file.storage.core.util.Tools;
 import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.IOException;
+import io.github.yilers.x.file.storage.core.ConnectionTestResult;
 import java.io.InputStream;
 import java.nio.file.StandardCopyOption;
 import java.util.Arrays;
@@ -66,6 +67,11 @@ public class LocalFileStorage implements FileStorage {
         if (StrUtil.isBlank(fileInfo.getThFilename())) return null;
         return Tools.getNotNull(fileInfo.getPath(), StrUtil.EMPTY)
                 + Tools.getNotNull(fileInfo.getThFilename(), StrUtil.EMPTY);
+    }
+
+    @Override
+    public ConnectionTestResult.Status testConnection() throws Exception {
+        return ConnectionTestResult.checkDirectory(basePath);
     }
 
     @Override

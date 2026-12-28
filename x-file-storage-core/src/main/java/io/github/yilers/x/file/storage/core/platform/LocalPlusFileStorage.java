@@ -22,6 +22,7 @@ import io.github.yilers.x.file.storage.core.util.Tools;
 import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.IOException;
+import io.github.yilers.x.file.storage.core.ConnectionTestResult;
 import java.io.InputStream;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
@@ -53,6 +54,11 @@ public class LocalPlusFileStorage implements FileStorage {
      */
     public String getAbsolutePath(String path) {
         return storagePath + path;
+    }
+
+    @Override
+    public ConnectionTestResult.Status testConnection() throws Exception {
+        return ConnectionTestResult.checkDirectory(storagePath);
     }
 
     @Override

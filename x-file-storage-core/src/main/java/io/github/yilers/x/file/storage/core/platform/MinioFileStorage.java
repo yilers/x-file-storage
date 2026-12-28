@@ -31,6 +31,7 @@ import io.minio.messages.ListBucketResultV1;
 import io.minio.messages.ListPartsResult;
 import io.minio.messages.Part;
 import java.io.ByteArrayInputStream;
+import io.github.yilers.x.file.storage.core.ConnectionTestResult;
 import java.io.InputStream;
 import java.util.Collections;
 import java.util.Date;
@@ -76,6 +77,16 @@ public class MinioFileStorage implements FileStorage {
     @Override
     public void close() {
         clientFactory.close();
+    }
+
+    @Override
+    public ConnectionTestResult.Status testConnection() throws Exception {
+        try {
+            return getClient().bucketExists(BucketExistsArgs.builder().bucket(bucketName).build())
+                    ? ConnectionTestResult.Status.SUCCESS : ConnectionTestResult.Status.NOT_FOUND;
+        } catch (ErrorResponseException e) {
+            return ConnectionTestResult.fromHttpStatus(e.response().code());
+        }
     }
 
     @Override

@@ -52,6 +52,8 @@ class RustFsIntegrationTest {
                 sdk.serviceClientConfiguration().endpointOverride().get().toString());
         sdk.createBucket(b -> b.bucket(bucket));
         created = true;
+        assertTrue(service.testConnection().isSuccess());
+
     }
 
     @AfterEach

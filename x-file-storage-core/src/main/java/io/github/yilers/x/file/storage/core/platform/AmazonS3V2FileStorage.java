@@ -24,6 +24,7 @@ import io.github.yilers.x.file.storage.core.presigned.GeneratePresignedUrlResult
 import io.github.yilers.x.file.storage.core.presigned.PresignedUrlSupportInfo;
 import io.github.yilers.x.file.storage.core.upload.*;
 import io.github.yilers.x.file.storage.core.util.KebabCaseInsensitiveMap;
+import io.github.yilers.x.file.storage.core.ConnectionTestResult;
 import java.io.InputStream;
 import java.time.Duration;
 import java.util.*;
@@ -84,6 +85,16 @@ public class AmazonS3V2FileStorage implements FileStorage {
     @Override
     public void close() {
         clientFactory.close();
+    }
+
+    @Override
+    public ConnectionTestResult.Status testConnection() throws Exception {
+        try {
+            getClient().getClient().headBucket(HeadBucketRequest.builder().bucket(bucketName).build());
+            return ConnectionTestResult.Status.SUCCESS;
+        } catch (S3Exception e) {
+            return ConnectionTestResult.fromHttpStatus(e.statusCode());
+        }
     }
 
     @Override
