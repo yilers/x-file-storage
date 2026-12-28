@@ -57,3 +57,4 @@
 ## 3.0.3（开发中）
 
 - 支持原文件按字节区间下载，保留进度、摘要和切面。[示例与平台范围](docs/范围下载.md) · [#20](https://github.com/yilers/x-file-storage/issues/20)
+- 本版其他功能跟踪见 [平台能力查询 #21](https://github.com/yilers/x-file-storage/issues/21)、[只读连接测试 #22](https://github.com/yilers/x-file-storage/issues/22)、[分片限制 #23](https://github.com/yilers/x-file-storage/issues/23) 和 [完整分片清单 #24](https://github.com/yilers/x-file-storage/issues/24)。
