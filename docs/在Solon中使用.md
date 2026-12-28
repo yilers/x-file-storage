@@ -10,7 +10,7 @@
 <dependency>
     <groupId>io.github.yilers</groupId>
     <artifactId>x-file-storage-solon</artifactId>
-    <version>3.0.2</version>
+    <version>3.0.3</version>
 </dependency>
 ```
 

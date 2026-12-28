@@ -54,7 +54,12 @@
 - 实测 Solon 2.8.4 完整应用通过 app.yml 绑定内外网端点，并成功注册 S3 V2 平台。[#16](https://github.com/yilers/x-file-storage/issues/16)
 - 修复 Amazon S3 V2 后端上传在 SDK 重试时无法重读请求体的问题，覆盖普通上传、自动分片和手动分片。 [社区版 #18](https://github.com/yilers/x-file-storage/issues/18) · [上游 #365](https://github.com/dromara/x-file-storage/issues/365)
 
-## 3.0.3（开发中）
+## 3.0.3
 
-- 支持原文件按字节区间下载，保留进度、摘要和切面。[示例与平台范围](docs/范围下载.md) · [#20](https://github.com/yilers/x-file-storage/issues/20)
-- 本版其他功能跟踪见 [平台能力查询 #21](https://github.com/yilers/x-file-storage/issues/21)、[只读连接测试 #22](https://github.com/yilers/x-file-storage/issues/22)、[分片限制 #23](https://github.com/yilers/x-file-storage/issues/23) 和 [完整分片清单 #24](https://github.com/yilers/x-file-storage/issues/24)。
+2026-12-28 已发布。[GitHub Release](https://github.com/yilers/x-file-storage/releases/tag/v3.0.3)
+
+- [范围下载](docs/范围下载.md) 支持闭区间、指定偏移至末尾和末尾 N 字节读取，保留进度、摘要及下载切面。 [#20](https://github.com/yilers/x-file-storage/issues/20)
+- [存储平台能力查询](docs/存储平台能力查询.md) 通过 `getFileStorageSupportInfo()` 汇总预签名、范围下载、分片、ACL 等能力。 [#21](https://github.com/yilers/x-file-storage/issues/21)
+- [存储连接测试](docs/存储连接测试.md) 通过 `testConnection()` 只读检查目标，返回状态和耗时。 [#22](https://github.com/yilers/x-file-storage/issues/22)
+- [手动分片上传限制](docs/手动分片上传限制.md) 补充分片大小、编号、总片数、末片规则和对象大小限制。 [#23](https://github.com/yilers/x-file-storage/issues/23)
+- [完整分片清单](docs/完整分片清单.md) 通过 `listAllParts()` 从头自动翻页，无法确认完整性时抛出异常。 [#24](https://github.com/yilers/x-file-storage/issues/24)
