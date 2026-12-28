@@ -270,4 +270,9 @@ public interface FileStorage extends AutoCloseable {
          */
         private String nextMarker;
     }
+
+    /** 是否支持原文件原生范围读取。第三方适配器默认关闭。 */
+    default boolean isSupportRangeDownload() {
+        return false;
+    }
 }
