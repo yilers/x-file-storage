@@ -18,6 +18,7 @@ HashCalculatorTest
 HttpServletRequestUploadMd5Test
 MinioFileStorageClientFactoryTest
 MinioFileStorageUploadTest
+MultipartLimitsTest
 PresignedUrlContractTest
 RangeDownloadTest
 RemoteInfoTest
