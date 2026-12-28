@@ -223,6 +223,32 @@ public class FileStorageService {
         return self.downloadTh(getFileInfoByUrl(url));
     }
 
+    /** 查询默认平台的能力快照。 */
+    public FileStorageSupportInfo getFileStorageSupportInfo() {
+        return self.getFileStorageSupportInfo(properties.getDefaultPlatform());
+    }
+
+    /** 根据已注册的平台标识查询能力快照。 */
+    public FileStorageSupportInfo getFileStorageSupportInfo(String platform) {
+        FileStorage storage = self.getFileStorageVerify(platform);
+        return self.getFileStorageSupportInfo(storage);
+    }
+
+    /** 复用各项能力的现有查询入口及切面，每次调用重新取值。 */
+    public FileStorageSupportInfo getFileStorageSupportInfo(FileStorage storage) {
+        return new FileStorageSupportInfo(
+                storage.getPlatform(),
+                storage.isSupportRangeDownload(),
+                self.isSupportAcl(storage),
+                self.isSupportMetadata(storage),
+                self.isSupportSameCopy(storage),
+                self.isSupportSameMove(storage),
+                self.isSupportPresignedUrl(storage),
+                self.getPresignedUrlSupportInfo(storage),
+                self.isSupportMultipartUpload(storage),
+                self.isSupportListFiles(storage));
+    }
+
     /** 获取默认存储平台的预签名能力。 */
     public PresignedUrlSupportInfo getPresignedUrlSupportInfo() {
         return self.getPresignedUrlSupportInfo(properties.getDefaultPlatform());
