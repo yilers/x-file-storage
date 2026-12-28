@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import io.github.yilers.x.file.storage.core.*;
-import io.github.yilers.x.file.storage.core.connection.ConnectionTestResult.Status;
 import io.github.yilers.x.file.storage.core.connection.ConnectionTestResult;
+import io.github.yilers.x.file.storage.core.connection.ConnectionTestResult.Status;
 import io.github.yilers.x.file.storage.core.platform.*;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
