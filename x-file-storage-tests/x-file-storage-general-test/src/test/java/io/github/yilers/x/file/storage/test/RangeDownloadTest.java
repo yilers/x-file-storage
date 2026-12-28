@@ -42,6 +42,11 @@ class RangeDownloadTest {
             assertThrows(IllegalArgumentException.class, () -> download.setRange(5));
             assertThrows(IllegalArgumentException.class, () -> download.setRange(2, 1));
             assertThrows(IllegalArgumentException.class, () -> download.setSuffixLength(0));
+            Downloader hash = new Downloader(info, Collections.emptyList(), storage, Downloader.TARGET_FILE);
+            hash.setHashCalculatorMd5().setRange(1, 2).bytes();
+            assertEquals(
+                    cn.hutool.crypto.digest.DigestUtil.md5Hex(new byte[] {2, 3}),
+                    hash.getHashCalculatorManager().getHashInfo().getMd5());
             info.setSize(0L);
             assertThrows(IllegalArgumentException.class, () -> download.setRange(0));
         }
@@ -52,5 +57,51 @@ class RangeDownloadTest {
         Downloader download = new Downloader(
                 new FileInfo().setSize(1L), Collections.emptyList(), mock(FileStorage.class), Downloader.TARGET_FILE);
         assertThrows(FileStorageRuntimeException.class, () -> download.setRange(0));
+    }
+
+    /** 在网络调用边界截获原生 SDK 参数，避免依赖真实云账号。 */
+    @Test
+    void passesClosedIntervalToNativeClients() throws Exception {
+        FileInfo info = new FileInfo("", "", "test.bin").setSize(10L);
+        int start = 2;
+        int end = 5;
+        MinioFileStorage minio = spy(new MinioFileStorage());
+        minio.setBucketName("test-bucket");
+        io.minio.MinioClient minioClient = mock(io.minio.MinioClient.class);
+        doReturn(minioClient).when(minio).getClient();
+        when(minioClient.getObject(any())).thenThrow(new IllegalStateException("stop"));
+        assertThrows(FileStorageRuntimeException.class, () -> new Downloader(
+                        info, Collections.emptyList(), minio, Downloader.TARGET_FILE)
+                .setRange(start, end)
+                .bytes());
+        verify(minioClient).getObject(argThat(args -> args.offset() == start && args.length() == end - start + 1));
+
+        AliyunOssFileStorage oss = spy(new AliyunOssFileStorage());
+        oss.setBucketName("test-bucket");
+        com.aliyun.oss.OSS ossClient = mock(com.aliyun.oss.OSS.class);
+        doReturn(ossClient).when(oss).getClient();
+        when(ossClient.getObject(any(com.aliyun.oss.model.GetObjectRequest.class)))
+                .thenThrow(new IllegalStateException("stop"));
+        assertThrows(FileStorageRuntimeException.class, () -> new Downloader(
+                        info, Collections.emptyList(), oss, Downloader.TARGET_FILE)
+                .setRange(start, end)
+                .bytes());
+        verify(ossClient)
+                .getObject(argThat((com.aliyun.oss.model.GetObjectRequest req) ->
+                        java.util.Arrays.equals(req.getRange(), new long[] {start, end})));
+
+        TencentCosFileStorage cos = spy(new TencentCosFileStorage());
+        cos.setBucketName("test-bucket");
+        com.qcloud.cos.COSClient cosClient = mock(com.qcloud.cos.COSClient.class);
+        doReturn(cosClient).when(cos).getClient();
+        when(cosClient.getObject(any(com.qcloud.cos.model.GetObjectRequest.class)))
+                .thenThrow(new IllegalStateException("stop"));
+        assertThrows(FileStorageRuntimeException.class, () -> new Downloader(
+                        info, Collections.emptyList(), cos, Downloader.TARGET_FILE)
+                .setRange(start, end)
+                .bytes());
+        verify(cosClient)
+                .getObject(argThat((com.qcloud.cos.model.GetObjectRequest req) ->
+                        java.util.Arrays.equals(req.getRange(), new long[] {start, end})));
     }
 }
