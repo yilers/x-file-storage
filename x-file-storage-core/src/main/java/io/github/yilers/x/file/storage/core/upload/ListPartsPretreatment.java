@@ -80,6 +80,18 @@ public class ListPartsPretreatment {
     }
 
     /**
+     * 从首片开始自动翻页，忽略当前分页参数并保留原预处理器的状态。
+     * @return 平台确认未截断的完整分片清单
+     * @throws io.github.yilers.x.file.storage.core.exception.FileStorageRuntimeException 平台不支持列举或无法确认清单完整性
+     */
+    public FilePartInfoList listAllParts() {
+        ListPartsPretreatment all = new ListPartsPretreatment(this);
+        all.setMaxParts(Integer.MAX_VALUE);
+        all.setPartNumberMarker(0);
+        return new ListPartsActuator(all).executeAll();
+    }
+
+    /**
      * 执行列举已上传的分片
      */
     public FilePartInfoList listParts() {
