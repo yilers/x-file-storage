@@ -7,6 +7,7 @@ import cn.hutool.core.map.MapProxy;
 import cn.hutool.core.util.ReflectUtil;
 import cn.hutool.core.util.StrUtil;
 import com.google.common.collect.Multimap;
+import io.github.yilers.x.file.storage.core.DownloadRange;
 import io.github.yilers.x.file.storage.core.FileInfo;
 import io.github.yilers.x.file.storage.core.FileStorageProperties.MinioConfig;
 import io.github.yilers.x.file.storage.core.InputStreamPlus;
@@ -609,6 +610,27 @@ public class MinioFileStorage implements FileStorage {
             throw ExceptionFactory.exists(fileInfo, platform, e);
         } catch (Exception e) {
             throw ExceptionFactory.exists(fileInfo, platform, e);
+        }
+    }
+
+    @Override
+    public boolean isSupportRangeDownload() {
+        return true;
+    }
+
+    @Override
+    public void downloadRange(FileInfo fileInfo, DownloadRange range, Consumer<InputStream> consumer) {
+        try (GetObjectResponse in = getClient()
+                .getObject(GetObjectArgs.builder()
+                        .bucket(bucketName)
+                        .object(getFileKey(fileInfo))
+                        .offset(range.getStart())
+                        .length(range.getLength())
+                        .build())) {
+            range.checkLength(Long.valueOf(in.headers().get("Content-Length")));
+            consumer.accept(in);
+        } catch (Exception e) {
+            throw ExceptionFactory.download(fileInfo, platform, e);
         }
     }
 

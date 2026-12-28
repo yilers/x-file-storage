@@ -32,6 +32,32 @@ public class Downloader implements ProgressListenerSetter<Downloader>, HashCalcu
      */
     public static final int TARGET_TH_FILE = 2;
 
+    /** 原文件下载范围，留空读取整个文件。 */
+    @Getter
+    private DownloadRange range;
+
+    /** 设置原文件的字节闭区间，末端超过文件时自动裁剪。 */
+    public Downloader setRange(long start, long end) {
+        if (target != TARGET_FILE || !fileStorage.isSupportRangeDownload()) {
+            throw new FileStorageRuntimeException("当前下载目标不支持范围读取：" + fileStorage.getPlatform());
+        }
+        range = new DownloadRange(fileInfo.getSize(), start, end);
+        return this;
+    }
+
+    /** 从指定字节一直读到文件末尾。 */
+    public Downloader setRange(long start) {
+        return setRange(start, Long.MAX_VALUE);
+    }
+
+    /** 读取末尾指定数量的字节，超过文件长度时读取整个文件。 */
+    public Downloader setSuffixLength(long length) {
+        if (length <= 0) throw new IllegalArgumentException("末尾字节数必须为正数");
+        Long size = fileInfo.getSize();
+        if (size == null || size < 0) throw new FileStorageRuntimeException("范围下载需要有效的原文件大小");
+        return setRange(Math.max(0L, size - length));
+    }
+
     private final FileStorage fileStorage;
     private final List<FileStorageAspect> aspectList;
     private final FileInfo fileInfo;
@@ -85,14 +111,22 @@ public class Downloader implements ProgressListenerSetter<Downloader>, HashCalcu
      */
     public void inputStream(Consumer<InputStream> consumer) {
         if (target == TARGET_FILE) { // 下载文件
+            DownloadRange requested = range;
             new DownloadAspectChain(
                             aspectList,
-                            (_fileInfo, _fileStorage, _consumer) -> _fileStorage.download(_fileInfo, _consumer))
+                            (info, storage, callback) -> {
+                                if (requested == null) storage.download(info, callback);
+                                else storage.downloadRange(info, requested, callback);
+                            },
+                            requested)
                     .next(
                             fileInfo,
                             fileStorage,
                             in -> consumer.accept(new InputStreamPlus(
-                                    in, progressListener, fileInfo.getSize(), hashCalculatorManager)));
+                                    in,
+                                    progressListener,
+                                    requested == null ? fileInfo.getSize() : Long.valueOf(requested.getLength()),
+                                    hashCalculatorManager)));
         } else if (target == TARGET_TH_FILE) { // 下载缩略图文件
             new DownloadThAspectChain(
                             aspectList,

@@ -9,6 +9,7 @@ import com.qcloud.cos.event.ProgressEventType;
 import com.qcloud.cos.exception.CosServiceException;
 import com.qcloud.cos.http.HttpMethodName;
 import com.qcloud.cos.model.*;
+import io.github.yilers.x.file.storage.core.DownloadRange;
 import io.github.yilers.x.file.storage.core.FileInfo;
 import io.github.yilers.x.file.storage.core.FileStorageProperties.TencentCosConfig;
 import io.github.yilers.x.file.storage.core.InputStreamPlus;
@@ -534,6 +535,25 @@ public class TencentCosFileStorage implements FileStorage {
                     .doesObjectExist(bucketName, fileInfo.getBasePath() + fileInfo.getPath() + fileInfo.getFilename());
         } catch (Exception e) {
             throw ExceptionFactory.exists(fileInfo, platform, e);
+        }
+    }
+
+    @Override
+    public boolean isSupportRangeDownload() {
+        return true;
+    }
+
+    @Override
+    public void downloadRange(FileInfo fileInfo, DownloadRange range, Consumer<InputStream> consumer) {
+        com.qcloud.cos.model.GetObjectRequest request =
+                new com.qcloud.cos.model.GetObjectRequest(bucketName, getFileKey(fileInfo));
+        request.setRange(range.getStart(), range.getEnd());
+        try (COSObject object = getClient().getObject(request);
+                InputStream in = object.getObjectContent()) {
+            range.checkLength(object.getObjectMetadata().getContentLength());
+            consumer.accept(in);
+        } catch (Exception e) {
+            throw ExceptionFactory.download(fileInfo, platform, e);
         }
     }
 

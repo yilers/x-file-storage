@@ -55,3 +55,5 @@
 - 修复 Amazon S3 V2 后端上传在 SDK 重试时无法重读请求体的问题，覆盖普通上传、自动分片和手动分片。 [社区版 #18](https://github.com/yilers/x-file-storage/issues/18) · [上游 #365](https://github.com/dromara/x-file-storage/issues/365)
 
 ## 3.0.3（开发中）
+
+- 支持原文件按字节区间下载，保留进度、摘要和切面。[示例与平台范围](docs/范围下载.md) · [#20](https://github.com/yilers/x-file-storage/issues/20)

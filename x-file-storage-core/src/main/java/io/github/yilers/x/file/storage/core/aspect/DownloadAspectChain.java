@@ -1,5 +1,6 @@
 package io.github.yilers.x.file.storage.core.aspect;
 
+import io.github.yilers.x.file.storage.core.DownloadRange;
 import io.github.yilers.x.file.storage.core.FileInfo;
 import io.github.yilers.x.file.storage.core.platform.FileStorage;
 import java.io.InputStream;
@@ -15,10 +16,20 @@ import lombok.Setter;
 @Setter
 public class DownloadAspectChain {
 
+    /** 本次原文件读取区间，完整下载时为空。 */
+    private final DownloadRange range;
+
     private DownloadAspectChainCallback callback;
     private Iterator<FileStorageAspect> aspectIterator;
 
     public DownloadAspectChain(Iterable<FileStorageAspect> aspects, DownloadAspectChainCallback callback) {
+        this(aspects, callback, null);
+    }
+
+    /** 保留下载切面，并将本次字节区间传给切面。 */
+    public DownloadAspectChain(
+            Iterable<FileStorageAspect> aspects, DownloadAspectChainCallback callback, DownloadRange range) {
+        this.range = range;
         this.aspectIterator = aspects.iterator();
         this.callback = callback;
     }

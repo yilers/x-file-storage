@@ -6,6 +6,7 @@ import cn.hutool.core.io.StreamProgress;
 import cn.hutool.core.io.file.FileNameUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
+import io.github.yilers.x.file.storage.core.DownloadRange;
 import io.github.yilers.x.file.storage.core.FileInfo;
 import io.github.yilers.x.file.storage.core.FileStorageProperties.LocalConfig;
 import io.github.yilers.x.file.storage.core.InputStreamPlus;
@@ -371,6 +372,20 @@ public class LocalFileStorage implements FileStorage {
             return new File(getAbsolutePath(getFileKey(fileInfo))).exists();
         } catch (Exception e) {
             throw ExceptionFactory.exists(fileInfo, platform, e);
+        }
+    }
+
+    @Override
+    public boolean isSupportRangeDownload() {
+        return true;
+    }
+
+    @Override
+    public void downloadRange(FileInfo fileInfo, DownloadRange range, Consumer<InputStream> consumer) {
+        try (java.io.FileInputStream input = new java.io.FileInputStream(getAbsolutePath(getFileKey(fileInfo)))) {
+            consumer.accept(new LocalRangeInputStream(input, range));
+        } catch (Exception e) {
+            throw ExceptionFactory.download(fileInfo, platform, e);
         }
     }
 

@@ -179,6 +179,22 @@ public class FileStorageService {
                 .next(fileInfo, getFileStorageVerify(fileInfo));
     }
 
+    /** 默认平台是否支持范围下载。 */
+    public boolean isSupportRangeDownload() {
+        return self.isSupportRangeDownload(properties.getDefaultPlatform());
+    }
+
+    /** 指定平台是否支持范围下载。 */
+    public boolean isSupportRangeDownload(String platform) {
+        FileStorage storage = self.getFileStorageVerify(platform);
+        return self.isSupportRangeDownload(storage);
+    }
+
+    /** 查询适配器是否支持范围下载。 */
+    public boolean isSupportRangeDownload(FileStorage storage) {
+        return storage.isSupportRangeDownload();
+    }
+
     /**
      * 获取文件下载器
      */
