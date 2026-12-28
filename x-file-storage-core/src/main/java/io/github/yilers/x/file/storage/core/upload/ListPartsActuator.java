@@ -43,8 +43,10 @@ public class ListPartsActuator {
     /** 完整查询由原有切面包围，切面返回的清单也必须完整。 */
     FilePartInfoList executeAll() {
         Check.listParts(pre.getFileInfo());
-        FilePartInfoList result = execute(fileStorageService.getFileStorageVerify(pre.getFileInfo().getPlatform()),
-                fileStorageService.getAspectList(), true);
+        FilePartInfoList result = execute(
+                fileStorageService.getFileStorageVerify(pre.getFileInfo().getPlatform()),
+                fileStorageService.getAspectList(),
+                true);
         if (result == null || result.getList() == null || !Boolean.FALSE.equals(result.getIsTruncated())) {
             throw new FileStorageRuntimeException("平台未返回完整分片清单");
         }
@@ -83,7 +85,10 @@ public class ListPartsActuator {
                             tempPre.setMaxParts(residuePartNum <= supportMaxParts ? residuePartNum : supportMaxParts);
                             tempPre.setPartNumberMarker(partNumberMarker);
                             FilePartInfoList tempList = _fileStorage.listParts(tempPre);
-                            if (all && (tempList == null || tempList.getList() == null || tempList.getIsTruncated() == null)) {
+                            if (all
+                                    && (tempList == null
+                                            || tempList.getList() == null
+                                            || tempList.getIsTruncated() == null)) {
                                 throw new FileStorageRuntimeException("分片响应缺少列表或截断标识");
                             }
                             list.getList().addAll(tempList.getList());
