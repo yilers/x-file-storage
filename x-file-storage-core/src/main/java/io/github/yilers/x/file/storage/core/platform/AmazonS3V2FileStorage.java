@@ -192,7 +192,7 @@ public class AmazonS3V2FileStorage implements FileStorage {
 
     @Override
     public MultipartUploadSupportInfo isSupportMultipartUpload() {
-        return MultipartUploadSupportInfo.supportAll();
+        return MultipartUploadSupportInfo.amazonS3();
     }
 
     @Override
