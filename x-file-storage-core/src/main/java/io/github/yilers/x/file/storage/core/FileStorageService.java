@@ -220,10 +220,17 @@ public class FileStorageService {
 
     /** 复用各项能力的现有查询入口及切面，每次调用重新取值。 */
     public FileStorageSupportInfo getFileStorageSupportInfo(FileStorage storage) {
-        return new FileStorageSupportInfo(storage.getPlatform(), storage.isSupportRangeDownload(),
-                self.isSupportAcl(storage), self.isSupportMetadata(storage), self.isSupportSameCopy(storage),
-                self.isSupportSameMove(storage), self.isSupportPresignedUrl(storage), self.getPresignedUrlSupportInfo(storage),
-                self.isSupportMultipartUpload(storage), self.isSupportListFiles(storage));
+        return new FileStorageSupportInfo(
+                storage.getPlatform(),
+                storage.isSupportRangeDownload(),
+                self.isSupportAcl(storage),
+                self.isSupportMetadata(storage),
+                self.isSupportSameCopy(storage),
+                self.isSupportSameMove(storage),
+                self.isSupportPresignedUrl(storage),
+                self.getPresignedUrlSupportInfo(storage),
+                self.isSupportMultipartUpload(storage),
+                self.isSupportListFiles(storage));
     }
 
     /** 获取默认存储平台的预签名能力。 */

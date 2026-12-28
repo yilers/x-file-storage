@@ -1,4 +1,5 @@
 package io.github.yilers.x.file.storage.core;
+
 import io.github.yilers.x.file.storage.core.get.ListFilesSupportInfo;
 import io.github.yilers.x.file.storage.core.presigned.PresignedUrlSupportInfo;
 import io.github.yilers.x.file.storage.core.upload.MultipartUploadSupportInfo;
